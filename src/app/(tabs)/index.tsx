@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -21,6 +21,9 @@ import { useNow } from '@/store/useNow';
 import { usePlan } from '@/store/usePlan';
 import { colors, GUTTER, radius, space } from '@/theme';
 
+/** Space left above the water when a reminder scrolls to it. */
+const WATER_HEADROOM = 120;
+
 export default function Today() {
   const profile = useApp((state) => state.profile);
   const settings = useApp((state) => state.settings);
@@ -30,6 +33,9 @@ export default function Today() {
   const now = useNow();
   const scroll = useRef<ScrollViewInstance>(null);
   const [waterFailed, setWaterFailed] = useState(false);
+  const [slabsAt, setSlabsAt] = useState<number | null>(null);
+  const [waterAt, setWaterAt] = useState<number | null>(null);
+  const { show } = useLocalSearchParams<{ show?: string }>();
   useDayRefresh();
 
   const { celebrate } = day;
@@ -38,6 +44,13 @@ export default function Today() {
     scroll.current?.scrollTo({ y: 0, animated: true });
     celebrate().catch((error: unknown) => console.error('Could not save the celebration', error));
   }, [celebrate]);
+
+  // A water reminder opens right at the glasses.
+  useEffect(() => {
+    if (show !== 'water' || slabsAt === null || waterAt === null) return;
+    scroll.current?.scrollTo({ y: slabsAt + waterAt - WATER_HEADROOM, animated: true });
+    router.setParams({ show: undefined });
+  }, [show, slabsAt, waterAt]);
 
   if (!profile || !plan) return null; // the root layout only opens this once both exist
 
@@ -76,7 +89,7 @@ export default function Today() {
         <Txt color="muted">{streakText(day.streak)}</Txt>
       </View>
 
-      <View>
+      <View onLayout={(event) => setSlabsAt(event.nativeEvent.layout.y)}>
         <StepsSlab
           status={day.stepStatus}
           steps={day.steps}
@@ -86,13 +99,15 @@ export default function Today() {
           onAllow={() => void day.allowSteps()}
           onRetry={() => void day.refresh()}
         />
-        <WaterSlab
-          waterMl={day.waterMl}
-          goalMl={settings.waterGoalMl}
-          failed={waterFailed}
-          onDrink={water(day.drinkGlass)}
-          onUndo={water(day.undoGlass)}
-        />
+        <View onLayout={(event) => setWaterAt(event.nativeEvent.layout.y)}>
+          <WaterSlab
+            waterMl={day.waterMl}
+            goalMl={settings.waterGoalMl}
+            failed={waterFailed}
+            onDrink={water(day.drinkGlass)}
+            onUndo={water(day.undoGlass)}
+          />
+        </View>
       </View>
 
       <View style={styles.eat}>

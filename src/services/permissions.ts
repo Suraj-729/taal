@@ -19,7 +19,7 @@ interface SystemAnswer {
 export const REMINDER_CHANNEL = 'reminders';
 
 /** Android 13+ shows no notification prompt until a channel exists. */
-async function ensureChannel(): Promise<void> {
+export async function ensureChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL, {
     name: 'Reminders',

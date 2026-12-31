@@ -18,11 +18,11 @@ STACK
 SCREENS
 1. Onboarding: name, age, sex, height, weight, activity level, goal (lose / maintain / gain), veg or non-veg. One question per screen. Explain each permission before asking for it.
 2. Home: today's steps, calories eaten and burned, protein, fibre, water, streak.
-3. Run: live map, route line, distance, time, current and average pace, calories, pause / resume, hold to finish, then a summary with km splits and a shareable card.
+3. Run: live map, route line, distance, time, current and average pace, calories, pause / resume, hold to finish, then a summary with km splits and a shareable card: with or without a background, and with a running emoji to pick.
 4. Food: search, recents, favourites, custom food, portion stepper. Show calories, protein, carbs, fat and fibre. Include common Indian foods (roti, rice, dal, paneer, egg, chicken, curd, poha, idli, dosa, chana, soya, whey).
 5. Body: BMI calculator with animated gauge, weight log, 7-day average trend line.
 6. Progress: weekly and monthly charts, personal bests, badges.
-7. Settings: goals, units, reminders, quiet hours, export data, delete all data.
+7. Settings: goals, units, reminders, quiet hours, export data and bring it back, delete all data.
 8. Home screen widget (added later): everything on Home at a glance, kept fresh while the app is closed.
 
 LOGIC (pure functions with unit tests)

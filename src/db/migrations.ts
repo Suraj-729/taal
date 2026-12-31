@@ -161,6 +161,39 @@ const MIGRATIONS: readonly string[] = [
   -- yet: runs from before this version are filled in the first time bests are shown.
   ALTER TABLE runs ADD COLUMN fastest_km_ms INTEGER CHECK (fastest_km_ms >= 0);
   `,
+
+  // 6: reminders, badges and the look of the share card
+  `
+  -- Minutes after midnight.
+  ALTER TABLE settings ADD COLUMN quiet_from INTEGER NOT NULL DEFAULT 1320
+    CHECK (quiet_from BETWEEN 0 AND 1439);
+  ALTER TABLE settings ADD COLUMN quiet_to INTEGER NOT NULL DEFAULT 420
+    CHECK (quiet_to BETWEEN 0 AND 1439);
+  ALTER TABLE settings ADD COLUMN card_background INTEGER NOT NULL DEFAULT 1
+    CHECK (card_background IN (0, 1));
+  ALTER TABLE settings ADD COLUMN card_sticker TEXT NOT NULL DEFAULT 'runner';
+
+  -- Only the ones that were changed. The rest use the app's own defaults.
+  CREATE TABLE reminders (
+    kind TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+    minute INTEGER NOT NULL CHECK (minute BETWEEN 0 AND 1439)
+  ) STRICT;
+
+  -- What the phone was told to show and when, so a day never goes over its limit.
+  CREATE TABLE reminder_plan (
+    kind TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (kind, at)
+  ) STRICT, WITHOUT ROWID;
+
+  -- Once earned, a badge stays, even if the run behind it is deleted.
+  CREATE TABLE badges (
+    badge TEXT PRIMARY KEY,
+    day TEXT NOT NULL,
+    seen INTEGER NOT NULL DEFAULT 0 CHECK (seen IN (0, 1))
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

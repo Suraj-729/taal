@@ -12,7 +12,8 @@ A running and health app that keeps everything on your phone. Android first, bui
 4. Open the file. Android will ask you to allow installs from your browser the first time.
 
 The APK is for 64-bit ARM phones, which is almost every current one. It is signed with a shared
-test key, so it is for testing only. Phase 6 sets up your own release key.
+test key that anyone can find, so it is for testing only. For an app you hand to others, use your own
+release below.
 
 **On your computer** (needs Node 22.13+ or 24, JDK 17 and Android Studio)
 
@@ -22,23 +23,55 @@ npx expo run:android                      # development build, reloads as you ed
 npx expo run:android --variant release    # standalone app
 ```
 
+## Your own release
+
+A phone only accepts an update signed with the same key, so this key is yours to keep. Nobody can make
+it again: keep the file and its password somewhere safe, and never put either in this repository.
+
+1. Make the key once, on a computer with Java. It asks for a password and a few names:
+
+   ```
+   keytool -genkeypair -keystore taal-release.jks -alias taal -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Turn it into text:
+
+   ```
+   base64 -w0 taal-release.jks > key.txt                                                              # Linux
+   base64 -i taal-release.jks -o key.txt                                                              # Mac
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\taal-release.jks")) | Set-Content key.txt   # Windows PowerShell
+   ```
+
+3. On GitHub, open Settings > Secrets and variables > Actions and add two secrets:
+   `RELEASE_KEYSTORE` with the text in `key.txt`, and `RELEASE_PASSWORD` with the password. Then
+   delete `key.txt`.
+4. Open Actions > Release > Run workflow. It builds the version in `app.json` and publishes it under
+   Releases. For the next one, raise `version` and `android.versionCode` first.
+
+**Moving from the test APK to your release:** the keys differ, so Android won't update one with the
+other. In Taal, open Settings > Save a copy. Then remove the test app, install the release, and pick
+"I have a copy from before" on the first screen.
+
 ## Check the code
 
 ```
 npm run check    # type-check, lint, tests
 ```
 
-## What works now (Phases 1 to 5)
+## What works now (Phases 1 to 6)
 
 - Onboarding: eight questions, then location, steps and reminders, each explained first
 - Today: the blob, steps, calories burned, water, streak, and what you ate against your targets
 - Food: 135 everyday foods with search, favourites, your own foods, and one tap to log a recent one
 - Run: live map, distance, time, pace and calories, with pause, auto-pause and a hold to finish.
-  Then a summary with a time for each km and a card to share
+  Then a summary with a time for each km and a card to share: with or without a background, and with
+  an emoji that runs your route
 - Body: your weight as a 7-day average line, BMI with Indian or WHO bands and other weights to try,
   and a weight log (one entry per day)
 - Progress: weeks and months of steps, running, calories, protein, fibre and water, how each
-  compares with the stretch before, and personal bests
+  compares with the stretch before, personal bests, and 13 badges
+- Reminders: six kinds, each with its own switch and time, plus quiet hours
+- A copy of your data: one file to save, send, and bring back on another phone
 - Home screen widget: the blob, steps, food, water and streak, without opening the app
 - Settings: edit any answer, daily goals, protein and fibre, street map, permissions, delete all data
 
@@ -83,6 +116,26 @@ the changelog before upgrading Expo.
   Anything within 3% reads as "about the same".
 - **Fastest km** is the best full km in a run's own list, so it always matches the run page.
 - The calorie line is the target of a day without activity. The real one rose on active days.
+
+## How reminders work
+
+- They are made on the phone. Each time something changes, the app plans the next 7 days and hands
+  that list to Android (`src/logic/reminders.ts`). After a week without opening Taal there are none left.
+- At most 4 a day, never in quiet hours, and each one goes away when its goal is done, also from the
+  list of notifications.
+- Days ahead only get reminders that are true without knowing the day: a meal, water, tomorrow's streak
+  and Sunday's recap. Steps and protein are only for today.
+- Taal can't see steps while it is closed, so the steps reminder says "or less if you moved since".
+- Android may bring one some minutes late. Exact alarms need a permission meant for clocks and
+  calendars, so Taal doesn't ask for it. Some phones also stop alarms of apps they put to sleep; if
+  none arrive, allow background use for Taal in the phone's battery settings.
+
+## The copy of your data
+
+Settings > Save a copy writes one JSON file to Downloads/Taal (Android 10 or newer). Send a copy opens
+the share sheet. It holds every table except the phone's own step reading and the reminder plan, and it
+isn't locked: anyone with the file can read it. Bringing one back replaces everything in the app, or
+changes nothing if any part of the file is wrong (`src/db/backup.ts`).
 
 ## Where food numbers come from
 
@@ -149,6 +202,9 @@ off, and runs work the same without it.
 | Steps in a run | The phone's count, or a minimum worked out from distance if that is higher |
 | Very short runs | Under 50 m, the app asks whether to save |
 | Share card | Shape of the route only. No map, no place names |
+| Emoji on the card | The phone's own, so it looks like the ones in your chats. It stands at the finish and faces the way you were going |
+| Badges | For moving, drinking, logging and streaks. None for weight or for eating less. Once earned they stay |
+| Saving to the gallery | Android 10 or newer, where it needs no permission. Older phones can still share |
 
 ## Database
 
@@ -161,4 +217,4 @@ SQLite with versioned migrations. Each table arrives in the phase that uses it.
 | 3 | `runs`, `run_points` |
 | 4 | `food_log` (with a source per entry), `my_foods`, `favourite_foods` |
 | 5 | `fastest_km_ms` in `runs` |
-| 6 | `reminders`, `badges` |
+| 6 | `reminders`, `reminder_plan`, `badges`; quiet hours and the card's look in `settings` |

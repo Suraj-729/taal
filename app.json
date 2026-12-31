@@ -2,7 +2,7 @@
   "expo": {
     "name": "Taal",
     "slug": "taal",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "taal",
@@ -17,6 +17,7 @@
     },
     "android": {
       "package": "app.taal.mobile",
+      "versionCode": 6,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#0E0F12",

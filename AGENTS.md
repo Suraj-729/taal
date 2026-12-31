@@ -3,8 +3,8 @@
 A private, offline running and health app. Android first.
 
 - Full spec: `docs/SPEC.md`. It is built in phases; stop after each phase for the owner's OK.
-- Done: Phases 1 to 5 and the home screen widget. Next: Phase 6 (notifications, badges, polish,
-  release APK), when the owner asks for it.
+- Done: all six phases and the home screen widget. Raise `version` and `android.versionCode` in
+  `app.json` (and the version in `package.json`) for every build that goes out.
 - `npm run check` must pass before anything is called done.
 - Formulas live in `src/logic` as pure functions with tests. Screens never do their own maths.
 - Safety rules live in `src/logic/safety.ts` and `targets.ts`. Never loosen them.
@@ -28,6 +28,14 @@ A private, offline running and health app. Android first.
 - The home screen widget is Kotlin, in `modules/taal-steps`, because it works while the app is
   closed. `src/logic/widget.ts` does its maths and `WidgetDay.kt` reads the result: change both
   together. Its blob (`BlobArt.kt`) copies `blobShader.ts`.
+- Reminders: every rule is in `src/logic/reminders.ts`, and `src/store/reminders.ts` keeps the phone's
+  list in line with it. At most 4 a day, none in quiet hours, no exact alarms. A reminder for a day
+  ahead may only say what is true without knowing that day.
+- Badge ids and sticker keys are saved on phones: never change or reuse one. No badge for weight or
+  for eating less.
+- A new table goes in `BACKUP_TABLES` in `src/db/backup.ts`, or in the skip list of its test with a
+  reason.
+- Files leave the app only through `src/services/files.ts`, and only when the person taps.
 - No tab appears until its screen really works.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.

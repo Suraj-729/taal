@@ -60,3 +60,61 @@ export function routeSketch(points: readonly RoutePoint[]): string {
   const view = fitView(points, SKETCH_SIZE, SKETCH_SIZE, SKETCH_PADDING, Infinity);
   return view ? routePath(thin(points, SKETCH_POINTS), view, SKETCH_SIZE, SKETCH_SIZE) : '';
 }
+
+export interface Stride {
+  x: number;
+  y: number;
+  /** 1 when heading right, -1 when heading left. */
+  facing: 1 | -1;
+}
+
+/** Turning for less than this share of the box is a wobble, not a change of direction. */
+const TURN = 0.01;
+
+/**
+ * Evenly spaced places along the drawn route, for something to run past. Gaps where recording was
+ * paused take no time, just like in the drawn line.
+ */
+export function strides(
+  points: readonly RoutePoint[],
+  view: MapView,
+  width: number,
+  height: number,
+  count: number,
+): Stride[] {
+  const place = projector(view, width, height);
+  const legs: { from: { x: number; y: number }; to: { x: number; y: number }; start: number; length: number }[] = [];
+  let total = 0;
+  for (const segment of toSegments(points)) {
+    const spots = segment.map(place);
+    for (let i = 1; i < spots.length; i++) {
+      const [from, to] = [spots[i - 1]!, spots[i]!];
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      if (length === 0) continue;
+      legs.push({ from, to, start: total, length });
+      total += length;
+    }
+  }
+  if (total === 0) return [];
+
+  const places: { x: number; y: number }[] = [];
+  let leg = 0;
+  for (let i = 0; i < count; i++) {
+    const along = (total * i) / (count - 1);
+    while (leg < legs.length - 1 && legs[leg + 1]!.start <= along) leg += 1;
+    const { from, to, start, length } = legs[leg]!;
+    const share = Math.min(1, (along - start) / length);
+    places.push({ x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share });
+  }
+
+  // Look a little ahead and behind, so a wiggle in the line doesn't make it spin.
+  const look = Math.max(1, Math.round(count * 0.03));
+  let facing: 1 | -1 = 1;
+  const first = places.find(({ x }) => Math.abs(x - places[0]!.x) > width * TURN);
+  if (first && first.x < places[0]!.x) facing = -1;
+  return places.map((spot, i) => {
+    const across = places[Math.min(count - 1, i + look)]!.x - places[Math.max(0, i - look)]!.x;
+    if (Math.abs(across) > width * TURN) facing = across > 0 ? 1 : -1;
+    return { ...spot, facing };
+  });
+}

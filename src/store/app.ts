@@ -5,6 +5,7 @@ import * as queries from '@/db/queries';
 import type { Profile, Settings, WeightEntry } from '@/db/types';
 import { localDay } from '@/logic/dates';
 import { STEP_GOAL, WATER_GOAL_ML } from '@/logic/goals';
+import { QUIET_HOURS } from '@/logic/reminders';
 
 export type NewProfile = Omit<Profile, 'ageWhenSet' | 'ageSetOn'> & { age: number };
 export type ProfilePatch = Partial<NewProfile>;
@@ -39,6 +40,10 @@ const DEFAULT_SETTINGS: Settings = {
   stepGoal: STEP_GOAL.default,
   waterGoalMl: WATER_GOAL_ML.default,
   streetMap: true,
+  quietFrom: QUIET_HOURS.from,
+  quietTo: QUIET_HOURS.to,
+  cardBackground: true,
+  cardSticker: 'runner',
 };
 
 function toProfile({ age, ...rest }: NewProfile): Profile {

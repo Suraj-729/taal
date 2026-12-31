@@ -21,20 +21,24 @@ export async function saveProfile(db: Db, p: Profile): Promise<void> {
 }
 
 export async function getSettings(db: Db): Promise<Settings> {
-  const row = await db.getFirstAsync<Omit<Settings, 'streetMap'> & { streetMap: number }>(
+  type Row = Omit<Settings, 'streetMap' | 'cardBackground'> & { streetMap: number; cardBackground: number };
+  const row = await db.getFirstAsync<Row>(
     `SELECT height_unit AS heightUnit, weight_unit AS weightUnit, bmi_standard AS bmiStandard,
             loss_pace AS lossPace, protein_per_kg AS proteinPerKg, fibre_per_1000 AS fibrePer1000,
-            step_goal AS stepGoal, water_goal_ml AS waterGoalMl, street_map AS streetMap
+            step_goal AS stepGoal, water_goal_ml AS waterGoalMl, street_map AS streetMap,
+            quiet_from AS quietFrom, quiet_to AS quietTo, card_background AS cardBackground,
+            card_sticker AS cardSticker
      FROM settings WHERE id = 1`,
   );
   if (!row) throw new Error('Settings row is missing');
-  return { ...row, streetMap: row.streetMap === 1 };
+  return { ...row, streetMap: row.streetMap === 1, cardBackground: row.cardBackground === 1 };
 }
 
 export async function saveSettings(db: Db, s: Settings): Promise<void> {
   await db.runAsync(
     `UPDATE settings SET height_unit = ?, weight_unit = ?, bmi_standard = ?, loss_pace = ?,
-       protein_per_kg = ?, fibre_per_1000 = ?, step_goal = ?, water_goal_ml = ?, street_map = ?
+       protein_per_kg = ?, fibre_per_1000 = ?, step_goal = ?, water_goal_ml = ?, street_map = ?,
+       quiet_from = ?, quiet_to = ?, card_background = ?, card_sticker = ?
      WHERE id = 1`,
     [
       s.heightUnit,
@@ -46,6 +50,10 @@ export async function saveSettings(db: Db, s: Settings): Promise<void> {
       s.stepGoal,
       s.waterGoalMl,
       s.streetMap ? 1 : 0,
+      s.quietFrom,
+      s.quietTo,
+      s.cardBackground ? 1 : 0,
+      s.cardSticker,
     ],
   );
 }

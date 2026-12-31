@@ -11,11 +11,17 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { StateScreen } from '@/components/StateScreen';
+import { BadgeToast } from '@/features/badges/BadgeToast';
+import { clearLeftovers } from '@/services/files';
+import { setUpReminders } from '@/services/reminders';
 import { useApp } from '@/store/app';
+import { startBadges } from '@/store/badges';
+import { startReminders } from '@/store/reminders';
 import { startWidget } from '@/store/widget';
 import { colors } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
+setUpReminders();
 
 const theme = {
   ...DarkTheme,
@@ -37,7 +43,11 @@ export default function RootLayout() {
   useEffect(() => {
     void load();
   }, [load]);
-  useEffect(() => startWidget(), []);
+  useEffect(() => {
+    clearLeftovers();
+    const stops = [startWidget(), startReminders(), startBadges()];
+    return () => stops.forEach((stop) => stop());
+  }, []);
 
   const ready = (fontsLoaded || fontError !== null) && status !== 'loading';
   useEffect(() => {
@@ -65,12 +75,15 @@ export default function RootLayout() {
             <Stack.Protected guard={onboarded}>
               <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
               <Stack.Screen name="settings" />
+              <Stack.Screen name="reminders" />
+              <Stack.Screen name="badges" />
               {/* Swiping back by accident in the middle of a run would be no fun. */}
               <Stack.Screen
                 name="run/live"
                 options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
               />
               <Stack.Screen name="run/[id]" />
+              <Stack.Screen name="run/share" options={{ animation: 'slide_from_bottom' }} />
               <Stack.Screen name="run/recover" options={{ animation: 'fade', gestureEnabled: false }} />
               <Stack.Screen name="food/add" options={{ animation: 'slide_from_bottom' }} />
               <Stack.Screen name="food/[key]" options={{ animation: 'slide_from_bottom' }} />
@@ -78,6 +91,7 @@ export default function RootLayout() {
               <Stack.Screen name="edit/[field]" options={{ animation: 'slide_from_bottom' }} />
             </Stack.Protected>
           </Stack>
+          {onboarded && <BadgeToast />}
         </ThemeProvider>
       )}
     </GestureHandlerRootView>

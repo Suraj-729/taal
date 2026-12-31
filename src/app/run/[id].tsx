@@ -1,5 +1,3 @@
-import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque/800ExtraBold';
-import { useFont } from '@shopify/react-native-skia';
 import { useNetworkState } from 'expo-network';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -18,7 +16,6 @@ import { Records } from '@/features/run/Records';
 import { RouteMap } from '@/features/run/RouteMap';
 import { RunStats } from '@/features/run/RunStats';
 import { LONG_GAP_MS } from '@/features/run/ScreenOffTip';
-import { shareCard } from '@/features/run/shareCard';
 import { Splits } from '@/features/run/Splits';
 import { formatClock, formatDay, localDay } from '@/logic/dates';
 import {
@@ -123,9 +120,6 @@ function Summary({ run, points, records, fresh }: SummaryProps) {
   const name = useApp((state) => state.profile?.name);
   const streetMap = useApp((state) => state.settings.streetMap);
   const { isInternetReachable } = useNetworkState();
-  const huge = useFont(BricolageGrotesque_800ExtraBold, 330);
-  const line = useFont(BricolageGrotesque_800ExtraBold, 60);
-  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [today] = useState(() => localDay(new Date()));
 
@@ -138,20 +132,6 @@ function Summary({ run, points, records, fresh }: SummaryProps) {
   const date = formatDay(run.day, today);
   const clock = formatClock(run.startedAt);
   const mapWidth = width - 2 * GUTTER;
-
-  const share = async () => {
-    if (!huge || !line) return;
-    setProblem(null);
-    setBusy(true);
-    try {
-      await shareCard({ run, points, fonts: { huge, line } });
-    } catch (error) {
-      console.error('Could not share the run', error);
-      setProblem('The card didn’t open. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const remove = () =>
     Alert.alert('Delete this run?', 'Its route, times and calories will be gone for good.', [
@@ -179,7 +159,10 @@ function Summary({ run, points, records, fresh }: SummaryProps) {
       footer={
         points.length > 1 && (
           <View style={{ paddingBottom: insets.bottom + space.m }}>
-            <Button label="Share" busy={busy || !huge || !line} onPress={() => void share()} />
+            <Button
+              label="Share"
+              onPress={() => router.push({ pathname: '/run/share', params: { id: run.id } })}
+            />
           </View>
         )
       }>

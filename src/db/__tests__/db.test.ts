@@ -55,6 +55,10 @@ describe('profile and settings', () => {
       stepGoal: 7000,
       waterGoalMl: 2000,
       streetMap: true,
+      quietFrom: 1320,
+      quietTo: 420,
+      cardBackground: true,
+      cardSticker: 'runner',
     });
   });
 

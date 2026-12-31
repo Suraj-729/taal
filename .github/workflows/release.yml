@@ -1,0 +1,94 @@
+name: Release
+
+# Builds the version in app.json with your own key and publishes it as a normal release.
+# Start it by hand from the Actions tab. README.md says how to make the key once.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # to publish the APK as a release
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Look for the release key and a new version
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+          RELEASE_PASSWORD: ${{ secrets.RELEASE_PASSWORD }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE" ] || [ -z "$RELEASE_PASSWORD" ]; then
+            echo "::error::Add the secrets RELEASE_KEYSTORE and RELEASE_PASSWORD first. README.md, 'Your own release', says how."
+            exit 1
+          fi
+          VERSION="$(node -p "require('./app.json').expo.version")"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::v$VERSION is already published. Raise version and android.versionCode in app.json first."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Type-check, lint and test
+        run: npm run check
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build and sign the APK
+        working-directory: android
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+          RELEASE_PASSWORD: ${{ secrets.RELEASE_PASSWORD }}
+        run: |
+          KEY="$RUNNER_TEMP/release.jks"
+          printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$KEY"
+          # These four take the place of the test key in the generated project.
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon \
+            -Pandroid.injected.signing.store.file="$KEY" \
+            -Pandroid.injected.signing.store.password="$RELEASE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=taal \
+            -Pandroid.injected.signing.key.password="$RELEASE_PASSWORD"
+
+      - name: Check that it is signed with your key
+        env:
+          RELEASE_PASSWORD: ${{ secrets.RELEASE_PASSWORD }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk taal.apk
+          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          APK="$("$APKSIGNER" verify --print-certs taal.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
+          KEY="$(keytool -exportcert -keystore "$RUNNER_TEMP/release.jks" -storepass:env RELEASE_PASSWORD -alias taal | sha256sum | cut -d' ' -f1)"
+          rm -f "$RUNNER_TEMP/release.jks"
+          if [ -z "$APK" ] || [ "$APK" != "$KEY" ]; then
+            echo "::error::The APK is signed with a different key, so it was not published."
+            exit 1
+          fi
+
+      - name: Publish the release
+        run: |
+          gh release create "v$VERSION" taal.apk \
+            --target "$GITHUB_SHA" \
+            --title "Taal $VERSION" \
+            --notes "Download taal.apk on your phone and open it to install."

@@ -15,6 +15,7 @@ import { BeatProgress } from '@/components/BeatProgress';
 import { Button } from '@/components/Button';
 import { Press } from '@/components/Press';
 import { Txt } from '@/components/Txt';
+import { BackupError } from '@/db/backup';
 import { PERMISSION_ORDER } from '@/features/onboarding/permissionCopy';
 import { PermissionStep } from '@/features/onboarding/PermissionStep';
 import { EMPTY_DRAFT, FIELDS, isAnswered, toNewProfile, type Draft } from '@/features/questions/draft';
@@ -28,7 +29,9 @@ import {
   type PermissionId,
   type PermissionState,
 } from '@/services/permissions';
+import { pickCopy } from '@/services/files';
 import { useApp } from '@/store/app';
+import { bringBack, COPY_PROBLEMS } from '@/store/copy';
 import { colors, GUTTER, space, TOUCH } from '@/theme';
 
 type Step =
@@ -63,6 +66,8 @@ export default function Onboarding() {
   const [asking, setAsking] = useState<PermissionId | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [bringing, setBringing] = useState(false);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
 
   const step = STEPS[index] ?? { kind: 'welcome' };
   const newProfile = toNewProfile(draft);
@@ -141,6 +146,24 @@ export default function Onboarding() {
     }
   };
 
+  const restore = async () => {
+    setCopyNote(null);
+    setBringing(true);
+    try {
+      const copy = await pickCopy();
+      if (copy) await bringBack(copy); // opens the app, like finishing the questions does
+    } catch (error) {
+      console.error('Could not bring back a copy', error);
+      setCopyNote(
+        error instanceof BackupError
+          ? COPY_PROBLEMS[error.problem]
+          : 'That copy couldn’t be used. You can try again or start fresh.',
+      );
+    } finally {
+      setBringing(false);
+    }
+  };
+
   const renderStep = () => {
     switch (step.kind) {
       case 'welcome':
@@ -154,6 +177,7 @@ export default function Onboarding() {
             <Txt color="muted">
               Eight quick questions. No account, and everything you enter stays on this phone.
             </Txt>
+            {copyNote && <Txt accessibilityLiveRegion="assertive">{copyNote}</Txt>}
           </View>
         );
       case 'question':
@@ -201,7 +225,12 @@ export default function Onboarding() {
   const renderActions = () => {
     switch (step.kind) {
       case 'welcome':
-        return <Button label="Start" onPress={next} />;
+        return (
+          <>
+            <Button label="Start" onPress={next} />
+            <Button kind="quiet" label="I have a copy from before" busy={bringing} onPress={() => void restore()} />
+          </>
+        );
       case 'question':
         return (
           <Button label="Continue" onPress={next} disabled={!isAnswered(step.field, draft)} />

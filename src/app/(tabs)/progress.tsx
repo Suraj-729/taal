@@ -8,6 +8,7 @@ import { RollingNumber } from '@/components/RollingNumber';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { Txt } from '@/components/Txt';
+import { BadgeStrip } from '@/features/badges/BadgeStrip';
 import { BarChart } from '@/features/progress/BarChart';
 import { BestList } from '@/features/progress/BestList';
 import { MetricPicker } from '@/features/progress/MetricPicker';
@@ -194,6 +195,12 @@ export default function Progress() {
         {bestStatus === 'error' && (
           <Button kind="quiet" label="Bests didn’t load. Try again" onPress={() => void reloadBests()} />
         )}
+      </View>
+      <View style={styles.bests}>
+        <Txt variant="heading" accessibilityRole="header">
+          Badges
+        </Txt>
+        <BadgeStrip />
       </View>
       <Txt variant="small" color="muted">
         Averages leave out days with nothing logged, and today until it is over.

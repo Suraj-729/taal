@@ -44,3 +44,7 @@ example
 
 # secrets
 .env
+
+# the release key as text, and copies of your own data
+key.txt
+taal-copy*.json

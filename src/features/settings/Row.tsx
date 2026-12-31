@@ -34,23 +34,22 @@ export function LinkRow({ label, value, onPress }: LinkRowProps) {
   );
 }
 
-interface StepperRowProps {
+interface StepperProps {
+  /** Read out with the buttons. */
   label: string;
   value: number;
   /** The result, for example "78 g". */
   text: string;
   /** The rule behind it, for example "1.2 g per kg". */
-  rule: string;
+  rule?: string;
   min: number;
   max: number;
   step: number;
   onChange: (value: number) => void;
-  /** Shown only when the value differs from the default. */
-  onReset?: () => void;
 }
 
-export function StepperRow(props: StepperRowProps) {
-  const { label, value, text, rule, min, max, step, onChange, onReset } = props;
+/** A number between two buttons. */
+export function Stepper({ label, value, text, rule, min, max, step, onChange }: StepperProps) {
   // Move to the next whole step, so 0.83 goes to 0.9 or 0.8 and never drifts.
   const up = Math.min(max, (Math.floor(value / step + 1e-9) + 1) * step);
   const down = Math.max(min, (Math.ceil(value / step - 1e-9) - 1) * step);
@@ -70,18 +69,32 @@ export function StepperRow(props: StepperRowProps) {
   );
 
   return (
-    <View style={styles.stepper}>
-      <Txt>{label}</Txt>
-      <View style={styles.controls}>
-        {nudge('−', down, value <= min + 1e-9)}
-        <View accessibilityLiveRegion="polite" style={styles.stepperValue}>
-          <Txt variant="heading">{text}</Txt>
+    <View style={styles.controls}>
+      {nudge('−', down, value <= min + 1e-9)}
+      <View accessibilityLiveRegion="polite" style={styles.stepperValue}>
+        <Txt variant="heading">{text}</Txt>
+        {rule && (
           <Txt variant="small" color="muted" style={styles.center}>
             {rule}
           </Txt>
-        </View>
-        {nudge('+', up, value >= max - 1e-9)}
+        )}
       </View>
+      {nudge('+', up, value >= max - 1e-9)}
+    </View>
+  );
+}
+
+interface StepperRowProps extends StepperProps {
+  /** Shown only when the value differs from the default. */
+  onReset?: () => void;
+}
+
+export function StepperRow({ onReset, ...stepper }: StepperRowProps) {
+  const { label } = stepper;
+  return (
+    <View style={styles.stepper}>
+      <Txt>{label}</Txt>
+      <Stepper {...stepper} />
       {onReset && (
         <Press accessibilityLabel={`Use the default for ${label}`} onPress={onReset} style={styles.reset}>
           <Txt variant="small" color="muted">

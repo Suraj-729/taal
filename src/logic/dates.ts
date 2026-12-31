@@ -54,6 +54,13 @@ export function formatClock(at: number): string {
   return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
 }
 
+/** Minutes after midnight as a time of day, like 2:30 pm. */
+export function formatMinute(minute: number): string {
+  const [hours, minutes] = [Math.floor(minute / 60) % 24, minute % 60];
+  const past = minutes === 0 ? '' : `:${String(minutes).padStart(2, '0')}`;
+  return `${hours % 12 || 12}${past} ${hours < 12 ? 'am' : 'pm'}`;
+}
+
 export function dayPart(now: Date): 'Morning' | 'Afternoon' | 'Evening' {
   const hour = now.getHours();
   if (hour < 12) return 'Morning';

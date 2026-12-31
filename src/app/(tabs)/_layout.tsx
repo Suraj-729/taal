@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { TabBar } from '@/components/TabBar';
+import { useReminderTap } from '@/services/reminders';
 import { useRun } from '@/store/run';
 import { colors } from '@/theme';
 
@@ -22,8 +23,30 @@ function useUnfinishedRun() {
   }, [checkInterrupted]);
 }
 
+/** Opens the screen a tapped reminder is about. A run in progress keeps its screen. */
+function useOpenReminder() {
+  useReminderTap(
+    useCallback((kind) => {
+      if (useRun.getState().phase !== 'idle') return;
+      switch (kind) {
+        case 'meal':
+          return router.push('/food/add');
+        case 'water':
+          return router.dismissTo({ pathname: '/', params: { show: 'water' } });
+        case 'protein':
+          return router.dismissTo('/food');
+        case 'recap':
+          return router.dismissTo('/progress');
+        default:
+          return router.dismissTo('/');
+      }
+    }, []),
+  );
+}
+
 export default function TabsLayout() {
   useUnfinishedRun();
+  useOpenReminder();
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}

@@ -9,20 +9,23 @@ import { Segmented } from '@/components/Segmented';
 import { Txt } from '@/components/Txt';
 import type { Settings as SettingsData } from '@/db/types';
 import type { Field } from '@/features/questions/draft';
+import { CopyGroup } from '@/features/settings/CopyGroup';
 import { PermissionRows } from '@/features/settings/PermissionRows';
-import { deleteCard } from '@/features/run/shareCard';
 import { ControlRow, Group, LinkRow, StepperRow } from '@/features/settings/Row';
 import { WidgetGroup } from '@/features/settings/WidgetRows';
 import { GLASS_ML, STEP_GOAL, WATER_GOAL_ML } from '@/logic/goals';
+import { REMINDERS } from '@/logic/reminders';
 import { LOSS_PACES } from '@/logic/safety';
 import { FIBRE_LIMITS, PROTEIN_LIMITS } from '@/logic/targets';
 import type { ActivityLevel, Goal } from '@/logic/types';
 import { formatHeight, formatWeight, formatWhole } from '@/logic/units';
+import { clearLeftovers } from '@/services/files';
 import { clearMapCache } from '@/services/mapCache';
 import { useApp } from '@/store/app';
 import { useDay } from '@/store/day';
 import { useFood } from '@/store/food';
 import { useRun } from '@/store/run';
+import { useReminders } from '@/store/reminders';
 import { usePlan } from '@/store/usePlan';
 import { space } from '@/theme';
 
@@ -50,6 +53,7 @@ export default function Settings() {
   const { profile, settings, updateSettings, deleteEverything } = useApp();
   const resetDay = useDay((state) => state.reset);
   const resetFood = useFood((state) => state.reset);
+  const reminders = useReminders((state) => state.settings);
   const plan = usePlan();
   const [problem, setProblem] = useState<string | null>(null);
   if (!profile || !plan) return null; // the root layout only opens this once both exist
@@ -68,7 +72,8 @@ export default function Settings() {
       await useRun.getState().abandon(); // a run in progress would keep writing
       await deleteEverything();
       // Leftovers outside the database. If one fails, the data itself is still gone.
-      await Promise.all([clearMapCache(), deleteCard()]);
+      clearLeftovers();
+      await clearMapCache();
       resetDay();
       resetFood();
     })().catch((error: unknown) => {
@@ -78,6 +83,7 @@ export default function Settings() {
   };
 
   const { targets } = plan;
+  const remindersOn = REMINDERS.filter((kind) => reminders[kind].enabled).length;
 
   return (
     <Screen title="Settings" corner={{ label: 'Done', onPress: () => router.back() }}>
@@ -167,6 +173,14 @@ export default function Settings() {
         />
       </Group>
 
+      <Group title="Reminders">
+        <LinkRow
+          label="What and when"
+          value={remindersOn === 0 ? 'All off' : `${remindersOn} on`}
+          onPress={() => router.push('/reminders')}
+        />
+      </Group>
+
       <Group title="Running">
         <ControlRow label="Street map">
           <Segmented
@@ -188,18 +202,20 @@ export default function Settings() {
         <PermissionRows />
       </Group>
 
+      <CopyGroup />
+
       <View style={styles.block}>
         <Txt variant="heading" accessibilityRole="header">
           Your data
         </Txt>
         <Txt color="muted">
-          Everything is stored on this phone only. It isn’t backed up, so deleting the app or
-          losing the phone loses it too.
+          Everything is stored on this phone only. It isn’t backed up by itself, so deleting the app
+          or losing the phone loses it, unless you saved a copy somewhere else.
         </Txt>
         <HoldButton
           label="Hold to delete all data"
           confirmTitle="Delete all data?"
-          confirmBody="Your profile, settings, weight, steps, water, food, runs and routes will be erased. This can’t be undone."
+          confirmBody="Your profile, settings, weight, steps, water, food, runs, routes and badges will be erased. Copies you saved stay where you put them. This can’t be undone."
           confirmAction="Delete everything"
           onComplete={erase}
         />

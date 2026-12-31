@@ -32,6 +32,13 @@ export interface Settings {
   waterGoalMl: number;
   /** Load street maps from the internet behind a route. */
   streetMap: boolean;
+  /** No reminders from this minute of the day until `quietTo` the next morning. */
+  quietFrom: number;
+  quietTo: number;
+  /** The share card has its colour behind it. Off means see-through. */
+  cardBackground: boolean;
+  /** A key from features/run/stickers.ts. */
+  cardSticker: string;
 }
 
 export interface WeightEntry {
