@@ -1,0 +1,75 @@
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
+import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque/800ExtraBold';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { useFonts } from 'expo-font';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import { StateScreen } from '@/components/StateScreen';
+import { useApp } from '@/store/app';
+import { colors } from '@/theme';
+
+void SplashScreen.preventAutoHideAsync();
+
+const theme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: colors.base, card: colors.base, text: colors.text },
+};
+
+export default function RootLayout() {
+  const status = useApp((state) => state.status);
+  const load = useApp((state) => state.load);
+  const onboarded = useApp((state) => state.profile !== null && state.weights.length > 0);
+  // If a font fails to load the app still opens, in the system font.
+  const [fontsLoaded, fontError] = useFonts({
+    BricolageGrotesque_700Bold,
+    BricolageGrotesque_800ExtraBold,
+    Inter_400Regular,
+    Inter_600SemiBold,
+  });
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const ready = (fontsLoaded || fontError !== null) && status !== 'loading';
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+
+  if (!ready) return null; // the splash screen is still covering this
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <StatusBar style="light" />
+      {status === 'error' ? (
+        <StateScreen
+          title="We couldn’t open your data"
+          body="Nothing has been deleted. This can happen when the phone is out of space. Free some up, then try again."
+          action={{ label: 'Try again', onPress: () => void load() }}
+        />
+      ) : (
+        <ThemeProvider value={theme}>
+          <Stack
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.base } }}>
+            <Stack.Protected guard={!onboarded}>
+              <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+            </Stack.Protected>
+            <Stack.Protected guard={onboarded}>
+              <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+              <Stack.Screen name="settings" />
+              <Stack.Screen name="edit/[field]" options={{ animation: 'slide_from_bottom' }} />
+            </Stack.Protected>
+          </Stack>
+        </ThemeProvider>
+      )}
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.base } });

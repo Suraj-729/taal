@@ -1,0 +1,36 @@
+/** Calendar day in the phone's own time zone, as YYYY-MM-DD. */
+export function localDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function parseDay(day: string): [number, number, number] {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
+  return [year, month, date];
+}
+
+/** Age is stored with the day it was entered, so it keeps counting up by itself. */
+export function currentAge(ageWhenSet: number, setOn: string, now: Date): number {
+  const [year, month, day] = parseDay(setOn);
+  const beforeAnniversary =
+    now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day);
+  const years = now.getFullYear() - year - (beforeAnniversary ? 1 : 0);
+  return ageWhenSet + Math.max(0, years);
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function formatDay(day: string, today: string): string {
+  if (day === today) return 'Today';
+  const [year, month, date] = parseDay(day);
+  const [thisYear] = parseDay(today);
+  const base = `${date} ${MONTHS[month - 1]}`;
+  return year === thisYear ? base : `${base} ${year}`;
+}
+
+export function dayPart(now: Date): 'Morning' | 'Afternoon' | 'Evening' {
+  const hour = now.getHours();
+  if (hour < 12) return 'Morning';
+  return hour < 17 ? 'Afternoon' : 'Evening';
+}
