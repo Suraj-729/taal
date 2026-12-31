@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { Pedometer } from 'expo-sensors';
-import { Linking, Platform } from 'react-native';
+import { Linking, PermissionsAndroid, Platform, type Permission } from 'react-native';
 
 import TaalSteps from '../../modules/taal-steps';
 
@@ -30,6 +30,20 @@ async function ensureChannel(): Promise<void> {
 
 const usesHealthConnect = () => getStepSource() === 'healthConnect';
 
+const READ_STEPS = 'android.permission.health.READ_STEPS' as Permission;
+
+/**
+ * From Android 14, Health Connect is part of the system and its permissions are ordinary runtime
+ * permissions. Expo's activity launcher, which our native module uses, never hears the answer to
+ * those, so the request would hang. Older versions open a separate app, where the launcher works.
+ */
+async function askHealthConnect(): Promise<boolean> {
+  if (Platform.OS === 'android' && Platform.Version >= 34) {
+    return (await PermissionsAndroid.request(READ_STEPS)) === PermissionsAndroid.RESULTS.GRANTED;
+  }
+  return (await TaalSteps?.requestHealthPermission()) ?? false;
+}
+
 const handlers: Record<
   PermissionId,
   { get: () => Promise<SystemAnswer>; request: () => Promise<SystemAnswer> }
@@ -47,7 +61,7 @@ const handlers: Record<
     // refusal we offer its settings page, which always works.
     request: async () =>
       usesHealthConnect()
-        ? { granted: (await TaalSteps?.requestHealthPermission()) ?? false, canAskAgain: false }
+        ? { granted: await askHealthConnect(), canAskAgain: false }
         : Pedometer.requestPermissionsAsync(),
   },
   notifications: {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  AppState,
   BackHandler,
   KeyboardAvoidingView,
   ScrollView,
@@ -59,7 +60,8 @@ export default function Onboarding() {
   const [forward, setForward] = useState(true);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [permissions, setPermissions] = useState(UNASKED);
-  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState<PermissionId | null>(null);
+  const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
 
   const step = STEPS[index] ?? { kind: 'welcome' };
@@ -67,10 +69,12 @@ export default function Onboarding() {
 
   const patch = (change: Partial<Draft>) => setDraft((current) => ({ ...current, ...change }));
   const next = () => {
+    setAsking(null);
     setForward(true);
     setIndex((i) => Math.min(i + 1, STEPS.length - 1));
   };
   const back = () => {
+    setAsking(null);
     setForward(false);
     setIndex((i) => Math.max(i - 1, 0));
   };
@@ -78,6 +82,7 @@ export default function Onboarding() {
   useEffect(() => {
     if (index === 0) return; // let Android leave the app from the first screen
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setAsking(null);
       setForward(false);
       setIndex((i) => Math.max(i - 1, 0));
       return true;
@@ -89,25 +94,39 @@ export default function Onboarding() {
   useEffect(() => {
     if (!permissionId) return;
     let current = true;
-    void getPermission(permissionId).then((state) => {
-      if (current) setPermissions((all) => ({ ...all, [permissionId]: { ...all[permissionId], state } }));
+    const read = async (only?: PermissionState) => {
+      const state = await getPermission(permissionId);
+      if (!current || (only && state !== only)) return;
+      setPermissions((all) => ({ ...all, [permissionId]: { ...all[permissionId], state } }));
+    };
+    void read();
+    // Coming back from the phone's own screens: notice a yes, even if the prompt never reported it.
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void read('granted');
     });
     return () => {
       current = false;
+      subscription.remove();
     };
   }, [permissionId]);
 
   const ask = async (id: PermissionId) => {
-    setBusy(true);
+    setAsking(id);
     const state = await requestPermission(id);
     setPermissions((all) => ({ ...all, [id]: { state, asked: true } }));
-    setBusy(false);
-    if (state === 'granted') next();
+    setAsking((current) => (current === id ? null : current));
+    if (state !== 'granted') return;
+    // The answer can arrive after they have moved on. Only leave the step that asked.
+    setForward(true);
+    setIndex((i) => {
+      const at = STEPS[i];
+      return at?.kind === 'permission' && at.id === id ? i + 1 : i;
+    });
   };
 
   const save = async () => {
     if (!newProfile) return;
-    setBusy(true);
+    setSaving(true);
     setSaveFailed(false);
     try {
       // Saving flips the guard in the root layout, which opens the app.
@@ -118,7 +137,7 @@ export default function Onboarding() {
     } catch (error) {
       console.error('Could not save onboarding', error);
       setSaveFailed(true);
-      setBusy(false);
+      setSaving(false);
     }
   };
 
@@ -208,15 +227,16 @@ export default function Onboarding() {
           <>
             <Button
               label={asked ? 'Ask me again' : 'Allow'}
-              busy={busy}
+              busy={asking === step.id}
               onPress={() => void ask(step.id)}
             />
-            <Button kind="quiet" label="Not now" onPress={next} disabled={busy} />
+            {/* Never disabled: a lost answer must not trap anyone here. */}
+            <Button kind="quiet" label="Not now" onPress={next} />
           </>
         );
       }
       case 'plan':
-        return <Button label="Let’s go" busy={busy} onPress={() => void save()} />;
+        return <Button label="Let’s go" busy={saving} onPress={() => void save()} />;
     }
   };
 
