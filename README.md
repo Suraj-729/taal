@@ -28,18 +28,19 @@ npx expo run:android --variant release    # standalone app
 npm run check    # type-check, lint, tests
 ```
 
-## What works now (Phases 1 to 4)
+## What works now (Phases 1 to 5)
 
 - Onboarding: eight questions, then location, steps and reminders, each explained first
 - Today: the blob, steps, calories burned, water, streak, and what you ate against your targets
 - Food: 135 everyday foods with search, favourites, your own foods, and one tap to log a recent one
 - Run: live map, distance, time, pace and calories, with pause, auto-pause and a hold to finish.
   Then a summary with a time for each km and a card to share
-- Body: BMI with Indian or WHO bands, and a weight log (one entry per day)
+- Body: your weight as a 7-day average line, BMI with Indian or WHO bands and other weights to try,
+  and a weight log (one entry per day)
+- Progress: weeks and months of steps, running, calories, protein, fibre and water, how each
+  compares with the stretch before, and personal bests
 - Home screen widget: the blob, steps, food, water and streak, without opening the app
 - Settings: edit any answer, daily goals, protein and fibre, street map, permissions, delete all data
-
-The Progress tab appears when that screen is built.
 
 ## How steps are counted
 
@@ -71,6 +72,17 @@ Tracking uses `expo-location/next`, which is in beta in SDK 58. It hands reading
 app while a notification keeps it running. The older `startLocationUpdatesAsync` sends each one
 through Android's job queue, which can hold them back and drops the oldest when it fills up. Read
 the changelog before upgrading Expo.
+
+## How averages work
+
+- **Weight:** each point is the mean of the weigh-ins in the 7 days up to it, because water and food
+  move weight every day.
+- **Everything else:** days with nothing logged are left out, never counted as zero. So is today,
+  until it is over.
+- **Comparisons** use the average day, or total distance for runs, and need 3 days on each side.
+  Anything within 3% reads as "about the same".
+- **Fastest km** is the best full km in a run's own list, so it always matches the run page.
+- The calorie line is the target of a day without activity. The real one rose on active days.
 
 ## Where food numbers come from
 
@@ -129,6 +141,8 @@ off, and runs work the same without it.
 | Over the calorie target | Said in the same calm words and colours as under it |
 | Fibre a packet doesn't list | Shown as a dash and left out of the day's total |
 | Water colour | Ice blue `#A8E4FF`, since the spec gives none |
+| Trying a weight | Adults only, like the BMI bands. Nothing is saved |
+| Fast weight loss | Above 1 kg a week over two weeks or more, a calm line suggests a doctor |
 | Backups | Off, so health data is not copied to Google Drive |
 | Map | MapLibre with OpenFreeMap instead of Google Maps, so no key is needed |
 | Walking inside a run | Under 7.2 km/h uses the walking calorie rule |
@@ -146,4 +160,5 @@ SQLite with versioned migrations. Each table arrives in the phase that uses it.
 | 2 | `daily_steps`, `water_log` |
 | 3 | `runs`, `run_points` |
 | 4 | `food_log` (with a source per entry), `my_foods`, `favourite_foods` |
+| 5 | `fastest_km_ms` in `runs` |
 | 6 | `reminders`, `badges` |

@@ -12,8 +12,9 @@ import { SlabFrame } from '@/components/Slab';
 import { StateScreen } from '@/components/StateScreen';
 import { Txt } from '@/components/Txt';
 import { getDb } from '@/db/client';
-import { deleteRun, getPoints, getRun } from '@/db/runQueries';
-import type { Run } from '@/db/types';
+import { deleteRun, fillFastestKm, getPoints, getRun, getRunBests } from '@/db/runQueries';
+import type { Db, Run } from '@/db/types';
+import { Records } from '@/features/run/Records';
 import { RouteMap } from '@/features/run/RouteMap';
 import { RunStats } from '@/features/run/RunStats';
 import { LONG_GAP_MS } from '@/features/run/ScreenOffTip';
@@ -37,7 +38,18 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/run')
 
 type Loaded =
   | { status: 'loading' | 'error' | 'missing' }
-  | { status: 'ready'; run: Run; points: RunPoint[] };
+  | { status: 'ready'; run: Run; points: RunPoint[]; records: string[] };
+
+/** What this run did better than every one before it. A first run has nothing to beat. */
+async function recordsOf(db: Db, run: Run): Promise<string[]> {
+  await fillFastestKm(db);
+  const before = await getRunBests(db, run.id);
+  const records = [];
+  if (before.longest && run.distanceM > before.longest.distanceM) records.push('Your longest run yet');
+  const fastest = before.fastest?.fastestKmMs;
+  if (fastest && run.fastestKmMs && run.fastestKmMs < fastest) records.push('Your fastest km yet');
+  return records;
+}
 
 export default function RunSummary() {
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
@@ -47,12 +59,17 @@ export default function RunSummary() {
     try {
       const db = await getDb();
       const run = await getRun(db, Number(id));
-      setState(run ? { status: 'ready', run, points: await getPoints(db, run.id) } : { status: 'missing' });
+      if (!run) {
+        setState({ status: 'missing' });
+        return;
+      }
+      const points = await getPoints(db, run.id);
+      setState({ status: 'ready', run, points, records: fresh === '1' ? await recordsOf(db, run) : [] });
     } catch (error) {
       console.error('Could not open the run', error);
       setState({ status: 'error' });
     }
-  }, [id]);
+  }, [id, fresh]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- set once the database answers
     void load();
@@ -82,11 +99,25 @@ export default function RunSummary() {
         />
       );
     case 'ready':
-      return <Summary run={state.run} points={state.points} fresh={fresh === '1'} />;
+      return (
+        <Summary
+          run={state.run}
+          points={state.points}
+          records={state.records}
+          fresh={fresh === '1'}
+        />
+      );
   }
 }
 
-function Summary({ run, points, fresh }: { run: Run; points: RunPoint[]; fresh: boolean }) {
+interface SummaryProps {
+  run: Run;
+  points: RunPoint[];
+  records: string[];
+  fresh: boolean;
+}
+
+function Summary({ run, points, records, fresh }: SummaryProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const name = useApp((state) => state.profile?.name);
@@ -152,7 +183,10 @@ function Summary({ run, points, fresh }: { run: Run; points: RunPoint[]; fresh: 
           </View>
         )
       }>
-      <Txt color="muted">{fresh ? `${date}, ${clock}` : `Started at ${clock}`}</Txt>
+      <View>
+        <Txt color="muted">{fresh ? `${date}, ${clock}` : `Started at ${clock}`}</Txt>
+        {records.length > 0 && <Records records={records} />}
+      </View>
       {problem && <Txt accessibilityLiveRegion="assertive">{problem}</Txt>}
       {points.length > 1 && (
         <RouteMap

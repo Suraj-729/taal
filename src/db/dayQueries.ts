@@ -5,8 +5,8 @@ import type { DayRecord, Db, StepSource } from './types';
 
 const HISTORY_DAYS = 400;
 
-/** Newest first: every day with steps or water. */
-export function getDays(db: Db): Promise<DayRecord[]> {
+/** Newest first: every day with steps or water. A negative limit means all of them. */
+export function getDays(db: Db, limit = HISTORY_DAYS): Promise<DayRecord[]> {
   return db.getAllAsync<DayRecord>(
     `WITH days AS (SELECT day FROM daily_steps UNION SELECT day FROM water_log)
      SELECT days.day AS day,
@@ -17,7 +17,8 @@ export function getDays(db: Db): Promise<DayRecord[]> {
      FROM days
      LEFT JOIN daily_steps s ON s.day = days.day
      LEFT JOIN daily_goals g ON g.day = days.day
-     ORDER BY days.day DESC LIMIT ${HISTORY_DAYS}`,
+     ORDER BY days.day DESC LIMIT ?`,
+    [limit],
   );
 }
 

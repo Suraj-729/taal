@@ -14,13 +14,16 @@ const share = (bmi: number) => (Math.min(HIGH, Math.max(LOW, bmi)) - LOW) / (HIG
 
 interface Props {
   bmi: number;
+  /** Your own BMI, kept in view as a faint marker while trying other weights. */
+  own?: number;
   standard: BmiStandard;
   activeBand: string;
 }
 
 /** Neutral greys on purpose: this shows where a number falls, not whether it is good. */
-export function BmiScale({ bmi, standard, activeBand }: Props) {
-  const position = useSharedValue(share(bmi));
+export function BmiScale({ bmi, own, standard, activeBand }: Props) {
+  // It starts at the low end, so the marker swings up to your number when the tab first opens.
+  const position = useSharedValue(0);
   useEffect(() => {
     position.set(withSpring(share(bmi), spring));
   }, [bmi, position]);
@@ -30,6 +33,9 @@ export function BmiScale({ bmi, standard, activeBand }: Props) {
   return (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <View style={styles.markerTrack}>
+        {own !== undefined && (
+          <View style={[styles.marker, styles.own, { left: `${share(own) * 100}%` }]} />
+        )}
         <Animated.View style={[styles.marker, marker]} />
       </View>
       <View style={styles.bar}>
@@ -69,6 +75,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: colors.text,
   },
+  own: { backgroundColor: colors.line },
   bar: { flexDirection: 'row', height: 28, gap: 4 },
   band: { flexBasis: 0, borderRadius: radius.m / 2 },
   edges: { height: 26 },

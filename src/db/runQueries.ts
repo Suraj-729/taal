@@ -1,9 +1,10 @@
-import type { RunPoint } from '@/logic/run';
+import { fastestKmMs, type RunPoint } from '@/logic/run';
 
 import type { Db, OpenRun, Run } from './types';
 
 const RUN_COLUMNS = `id, day, started_at AS startedAt, ended_at AS endedAt, distance_m AS distanceM,
-  run_m AS runM, moving_ms AS movingMs, longest_gap_ms AS longestGapMs, kcal, steps, sketch`;
+  run_m AS runM, moving_ms AS movingMs, longest_gap_ms AS longestGapMs, kcal, steps,
+  fastest_km_ms AS fastestKmMs, sketch`;
 const POINT_COLUMNS = `seq, at, lat, lng, accuracy, segment, distance_m AS distanceM,
   run_m AS runM, moving_ms AS movingMs`;
 
@@ -52,7 +53,7 @@ export type RunTotals = Omit<Run, 'id' | 'day' | 'startedAt'>;
 export async function finishRun(db: Db, id: number, t: RunTotals): Promise<void> {
   await db.runAsync(
     `UPDATE runs SET ended_at = ?, distance_m = ?, run_m = ?, moving_ms = ?, longest_gap_ms = ?,
-       kcal = ?, steps = ?, sketch = ? WHERE id = ?`,
+       kcal = ?, steps = ?, fastest_km_ms = ?, sketch = ? WHERE id = ?`,
     [
       Math.round(t.endedAt),
       t.distanceM,
@@ -61,6 +62,7 @@ export async function finishRun(db: Db, id: number, t: RunTotals): Promise<void>
       Math.round(t.longestGapMs),
       t.kcal,
       t.steps,
+      t.fastestKmMs,
       t.sketch,
       id,
     ],
@@ -101,4 +103,41 @@ export function getDayRuns(db: Db, day: string): Promise<{ kcal: number; steps: 
   return db.getAllAsync('SELECT kcal, steps FROM runs WHERE day = ? AND ended_at IS NOT NULL', [
     day,
   ]);
+}
+
+/** Works out the quickest km of runs finished before the app kept it. */
+export async function fillFastestKm(db: Db): Promise<void> {
+  const missing = await db.getAllAsync<{ id: number }>(
+    'SELECT id FROM runs WHERE ended_at IS NOT NULL AND fastest_km_ms IS NULL',
+  );
+  for (const { id } of missing) {
+    const ms = fastestKmMs(await getPoints(db, id));
+    await db.runAsync('UPDATE runs SET fastest_km_ms = ? WHERE id = ?', [ms, id]);
+  }
+}
+
+export interface RunBests {
+  longest: Run | null;
+  fastest: Run | null;
+  /** How many finished runs there are to be the best of. */
+  runs: number;
+}
+
+/** The longest run and the one with the quickest km. The first to get there keeps the title. */
+export async function getRunBests(db: Db, exceptId = -1): Promise<RunBests> {
+  const best = (where: string, order: string) =>
+    db.getFirstAsync<Run>(
+      `SELECT ${RUN_COLUMNS} FROM runs
+       WHERE ended_at IS NOT NULL AND id <> ? AND ${where} ORDER BY ${order}, started_at LIMIT 1`,
+      [exceptId],
+    );
+  const [longest, fastest, count] = await Promise.all([
+    best('distance_m > 0', 'distance_m DESC'),
+    best('fastest_km_ms > 0', 'fastest_km_ms'),
+    db.getFirstAsync<{ runs: number }>(
+      'SELECT COUNT(*) AS runs FROM runs WHERE ended_at IS NOT NULL AND id <> ?',
+      [exceptId],
+    ),
+  ]);
+  return { longest, fastest, runs: count?.runs ?? 0 };
 }

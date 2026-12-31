@@ -25,4 +25,12 @@ export function clampLossPace(kgPerWeek: number): number {
   return Math.min(Math.max(kgPerWeek, 0), MAX_LOSS_KG_PER_WEEK);
 }
 
+/** Public-health advice is usually to lose no more than about 1 kg a week. */
+export const FAST_LOSS_KG_PER_WEEK = 1;
+
+/** Whether weight is coming off quickly enough to mention seeing a doctor. */
+export function isFastLoss(kgPerWeek: number | null): boolean {
+  return kgPerWeek !== null && kgPerWeek < -FAST_LOSS_KG_PER_WEEK;
+}
+
 export const LOSS_PACES: readonly LossPace[] = [0.25, 0.5];

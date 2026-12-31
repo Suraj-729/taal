@@ -5,14 +5,11 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 
 import { Button } from '@/components/Button';
 import { Press } from '@/components/Press';
-import { RollingNumber } from '@/components/RollingNumber';
 import { Screen } from '@/components/Screen';
-import { Segmented } from '@/components/Segmented';
 import { Txt } from '@/components/Txt';
-import { BmiScale } from '@/features/body/BmiScale';
-import { formatBmi } from '@/logic/bmi';
+import { BmiSection } from '@/features/body/BmiSection';
+import { WeightTrend } from '@/features/body/WeightTrend';
 import { formatDay, localDay } from '@/logic/dates';
-import type { BmiStandard } from '@/logic/types';
 import { formatWeight } from '@/logic/units';
 import { useApp } from '@/store/app';
 import { useNow } from '@/store/useNow';
@@ -20,19 +17,13 @@ import { usePlan } from '@/store/usePlan';
 import { colors, radius, space, TOUCH } from '@/theme';
 
 const PAGE = 14;
-const STANDARDS: readonly { value: BmiStandard; label: string }[] = [
-  { value: 'indian', label: 'Indian bands' },
-  { value: 'who', label: 'WHO bands' },
-];
 
 export default function Body() {
-  const { settings, weights, updateSettings, removeWeight } = useApp();
+  const { profile, settings, weights, updateSettings, removeWeight } = useApp();
   const plan = usePlan();
   const today = localDay(useNow());
   const [shown, setShown] = useState(PAGE);
-  if (!plan) return null; // the root layout only opens this once a weight exists
-
-  const bmiText = formatBmi(plan.bmi);
+  if (!plan || !profile) return null; // the root layout only opens this once a weight exists
 
   const confirmRemove = (day: string) =>
     Alert.alert('Remove this weight?', `The entry for ${formatDay(day, today)} will be deleted.`, [
@@ -53,41 +44,19 @@ export default function Body() {
     <Screen
       title="Body"
       footer={<Button label="Log weight" onPress={() => router.push('/edit/weight')} />}>
-      <View style={styles.bmi}>
-        <Txt variant="strong" color="muted">
-          BMI
-        </Txt>
-        <RollingNumber
-          value={bmiText}
-          size={112}
-          label={`BMI ${bmiText}${plan.band ? `, ${plan.band.label} range` : ''}`}
-        />
-        {plan.band ? (
-          <>
-            <Txt variant="heading">{`${plan.band.label} range`}</Txt>
-            <BmiScale
-              bmi={plan.bmi}
-              standard={settings.bmiStandard}
-              activeBand={plan.band.id}
-            />
-            <Segmented
-              label="BMI bands"
-              options={STANDARDS}
-              value={settings.bmiStandard}
-              onChange={(bmiStandard) => {
-                updateSettings({ bmiStandard }).catch((error: unknown) =>
-                  console.error('Could not save BMI bands', error),
-                );
-              }}
-            />
-          </>
-        ) : (
-          <Txt>Adult ranges don’t apply under 18. A doctor can read this number for your age.</Txt>
-        )}
-        <Txt variant="small" color="muted">
-          BMI is an estimate from height and weight. It can’t tell muscle from fat.
-        </Txt>
-      </View>
+      <WeightTrend weights={weights} unit={settings.weightUnit} today={today} />
+
+      <BmiSection
+        plan={plan}
+        heightCm={profile.heightCm}
+        standard={settings.bmiStandard}
+        unit={settings.weightUnit}
+        onStandard={(bmiStandard) => {
+          updateSettings({ bmiStandard }).catch((error: unknown) =>
+            console.error('Could not save BMI bands', error),
+          );
+        }}
+      />
 
       <View style={styles.log}>
         <Txt variant="heading" accessibilityRole="header">
@@ -130,7 +99,6 @@ export default function Body() {
 }
 
 const styles = StyleSheet.create({
-  bmi: { gap: space.s },
   log: { gap: space.s, paddingTop: space.m },
   row: {
     minHeight: TOUCH + space.s,

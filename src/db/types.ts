@@ -54,6 +54,8 @@ export interface Run {
   longestGapMs: number;
   kcal: number;
   steps: number;
+  /** 0 without a full km. Null for older runs, until it is worked out. */
+  fastestKmMs: number | null;
   /** The route as a small SVG path in a 100 by 100 box. */
   sketch: string;
 }

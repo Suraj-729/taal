@@ -154,6 +154,13 @@ const MIGRATIONS: readonly string[] = [
   CREATE INDEX food_log_day ON food_log (day);
   CREATE INDEX food_log_food ON food_log (food);
   `,
+
+  // 5: personal bests
+  `
+  -- The quickest full km. 0 means the run was too short for one. Empty means it isn't worked out
+  -- yet: runs from before this version are filled in the first time bests are shown.
+  ALTER TABLE runs ADD COLUMN fastest_km_ms INTEGER CHECK (fastest_km_ms >= 0);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -1,4 +1,5 @@
 import { makePlan, type Plan } from '@/logic/plan';
+import type { Targets } from '@/logic/targets';
 
 import { useApp } from './app';
 import { useDay } from './day';
@@ -15,4 +16,15 @@ export function usePlan(): Plan | null {
 
   if (!profile || kg === undefined) return null;
   return makePlan({ profile, settings, kg, steps, runs, now });
+}
+
+/** Targets for a day without any activity: the steady line past days can be drawn against. */
+export function useRestTargets(): Targets | null {
+  const profile = useApp((state) => state.profile);
+  const settings = useApp((state) => state.settings);
+  const kg = useApp((state) => state.weights[0]?.kg);
+  const now = useNow();
+
+  if (!profile || kg === undefined) return null;
+  return makePlan({ profile, settings, kg, steps: 0, runs: [], now }).targets;
 }

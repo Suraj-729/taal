@@ -4,8 +4,8 @@ import { getDb } from '@/db/client';
 import * as queries from '@/db/dayQueries';
 import { getDayRuns } from '@/db/runQueries';
 import { localDay } from '@/logic/dates';
-import { countsForStreak, GLASS_ML, type DayGoals } from '@/logic/goals';
-import { streakLength } from '@/logic/streak';
+import { GLASS_ML, type DayGoals } from '@/logic/goals';
+import { countedDays, streakLength } from '@/logic/streak';
 import { getPermission, requestPermission } from '@/services/permissions';
 import { getStepSource, syncSteps } from '@/services/steps';
 
@@ -80,23 +80,13 @@ export const useDay = create<DayState>()((set, get) => {
       queries.wasCelebrated(db, day),
       getDayRuns(db, day),
     ]);
-    const counted = days
-      .filter((d) =>
-        countsForStreak(
-          d,
-          d.day === day || d.stepGoal === null || d.waterGoalMl === null
-            ? goals
-            : { stepGoal: d.stepGoal, waterGoalMl: d.waterGoalMl },
-        ),
-      )
-      .map((d) => d.day);
     const today = days.find((d) => d.day === day);
     set({
       day,
       steps: today?.steps ?? 0,
       waterMl: today?.waterMl ?? 0,
       runs,
-      streak: streakLength(new Set(counted), day),
+      streak: streakLength(countedDays(days, goals, day), day),
       // A celebration may have started while this was reading. Never play it twice.
       celebrated: celebrated || (get().celebrated && get().day === day),
       loaded: true,

@@ -283,6 +283,12 @@ export function buildSplits(points: readonly RunPoint[]): Split[] {
   return splits;
 }
 
+/** The quickest full km, in milliseconds. Zero when the run never reached one. */
+export function fastestKmMs(points: readonly RunPoint[]): number {
+  const full = buildSplits(points).filter((split) => split.metres > 999.5);
+  return full.length === 0 ? 0 : Math.round(Math.min(...full.map((split) => split.ms)));
+}
+
 /** Cut, never rounded up, so 5.00 only shows once 5 km are really done. */
 export function formatKm(metres: number): string {
   return (Math.floor(metres / 10 + 1e-6) / 100).toFixed(2);

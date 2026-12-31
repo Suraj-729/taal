@@ -38,6 +38,7 @@ const totals: RunTotals = {
   longestGapMs: 4000,
   kcal: 343,
   steps: 5100,
+  fastestKmMs: 305_000,
   sketch: 'M0 0L100 100',
 };
 

@@ -8,6 +8,7 @@ import { localDay } from '@/logic/dates';
 import { recordedKcal, stepsDuringRun } from '@/logic/energy';
 import { routeSketch } from '@/logic/route';
 import {
+  fastestKmMs,
   formatDuration,
   formatKm,
   GPS_RULES,
@@ -118,6 +119,7 @@ async function totalsOf(
     longestGapMs: track.longestGapMs,
     kcal: recordedKcal(weights[0].kg, runM, walkM),
     steps: stepsDuringRun({ runM, walkM, heightCm: profile.heightCm, sex: profile.sex, measured }),
+    fastestKmMs: fastestKmMs(points),
     sketch: routeSketch(points),
   };
 }
