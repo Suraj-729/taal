@@ -12,6 +12,7 @@ import type { Field } from '@/features/questions/draft';
 import { PermissionRows } from '@/features/settings/PermissionRows';
 import { deleteCard } from '@/features/run/shareCard';
 import { ControlRow, Group, LinkRow, StepperRow } from '@/features/settings/Row';
+import { WidgetGroup } from '@/features/settings/WidgetRows';
 import { GLASS_ML, STEP_GOAL, WATER_GOAL_ML } from '@/logic/goals';
 import { LOSS_PACES } from '@/logic/safety';
 import { FIBRE_LIMITS, PROTEIN_LIMITS } from '@/logic/targets';
@@ -180,6 +181,8 @@ export default function Settings() {
           </Txt>
         </ControlRow>
       </Group>
+
+      <WidgetGroup />
 
       <Group title="Permissions">
         <PermissionRows />

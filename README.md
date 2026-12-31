@@ -36,6 +36,7 @@ npm run check    # type-check, lint, tests
 - Run: live map, distance, time, pace and calories, with pause, auto-pause and a hold to finish.
   Then a summary with a time for each km and a card to share
 - Body: BMI with Indian or WHO bands, and a weight log (one entry per day)
+- Home screen widget: the blob, steps, food, water and streak, without opening the app
 - Settings: edit any answer, daily goals, protein and fibre, street map, permissions, delete all data
 
 The Progress tab appears when that screen is built.
@@ -90,6 +91,21 @@ entry keeps a copy.
   Other sizes are round everyday amounts, and grams always show.
 - Not in the list because no open source was found: jalebi, gulab jamun, rasgulla, pav bhaji and
   many others. People can add their own from a packet.
+
+## The home screen widget
+
+Add it from Settings > Home screen widget, or hold an empty spot on the home screen, tap Widgets and
+find Taal. It can be resized, and shows fewer lines when it is small.
+
+- It updates at once when you log something, and by itself about every half hour.
+- After midnight it starts the new day at zero, even if the app stays closed.
+- Steps while the app is closed need Android 14 or newer and one more permission, which Settings
+  offers. Without it, the widget says what time its steps are from.
+- Tapping the calories opens Food. Tapping anything else opens the app.
+
+It is drawn in Kotlin (`modules/taal-steps/.../widget`), not with `expo-widgets`: on Android that has
+no timeline, so it couldn't start a new day or count steps with the app closed. The app still does
+all the maths (`src/logic/widget.ts`) and hands over finished numbers.
 
 ## What uses the internet
 

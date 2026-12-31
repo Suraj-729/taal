@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["app.taal.steps.TaalStepsModule"]
+    "modules": ["app.taal.steps.TaalStepsModule", "app.taal.widget.TaalWidgetModule"]
   }
 }

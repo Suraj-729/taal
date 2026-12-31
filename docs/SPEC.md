@@ -23,6 +23,7 @@ SCREENS
 5. Body: BMI calculator with animated gauge, weight log, 7-day average trend line.
 6. Progress: weekly and monthly charts, personal bests, badges.
 7. Settings: goals, units, reminders, quiet hours, export data, delete all data.
+8. Home screen widget (added later): everything on Home at a glance, kept fresh while the app is closed.
 
 LOGIC (pure functions with unit tests)
 - BMI = kg / m². Default bands for Indian adults: under 18.5 underweight, 18.5-22.9 normal, 23-24.9 overweight, 25+ obese. Add a WHO bands toggle (25 / 30).

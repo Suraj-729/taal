@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/taal_widget_background">
+
+  <ImageView
+    android:id="@+id/taal_widget_art"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/taal_widget_name"
+    android:scaleType="fitXY" />
+
+  <FrameLayout
+    android:id="@+id/taal_widget_food_area"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+      android:id="@+id/taal_widget_food"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:contentDescription="@string/taal_widget_open_food"
+      android:visibility="gone" />
+  </FrameLayout>
+</FrameLayout>

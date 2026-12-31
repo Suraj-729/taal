@@ -12,6 +12,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { StateScreen } from '@/components/StateScreen';
 import { useApp } from '@/store/app';
+import { startWidget } from '@/store/widget';
 import { colors } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -36,6 +37,7 @@ export default function RootLayout() {
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => startWidget(), []);
 
   const ready = (fontsLoaded || fontError !== null) && status !== 'loading';
   useEffect(() => {

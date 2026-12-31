@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="taal_widget_name">Taal</string>
+  <string name="taal_widget_description">Steps, food, water and your streak, with the blob filling up as you go</string>
+  <string name="taal_widget_open_food">Open Food</string>
+</resources>

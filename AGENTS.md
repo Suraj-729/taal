@@ -3,7 +3,8 @@
 A private, offline running and health app. Android first.
 
 - Full spec: `docs/SPEC.md`. It is built in phases; stop after each phase for the owner's OK.
-- Done: Phases 1 to 4. Next: Phase 5 (body, BMI and progress charts).
+- Done: Phases 1 to 4 and the home screen widget. Next: Phase 5 (body, BMI and progress charts),
+  on hold until the owner asks for it.
 - `npm run check` must pass before anything is called done.
 - Formulas live in `src/logic` as pure functions with tests. Screens never do their own maths.
 - Safety rules live in `src/logic/safety.ts` and `targets.ts`. Never loosen them.
@@ -22,6 +23,9 @@ A private, offline running and health app. Android first.
   never copy from IFCT 2017: its licence forbids it. No source means it stays out.
 - A logged entry keeps its own copy of the numbers. Past days never change.
 - Food words stay neutral: no praise for eating less, no alarm for eating more.
+- The home screen widget is Kotlin, in `modules/taal-steps`, because it works while the app is
+  closed. `src/logic/widget.ts` does its maths and `WidgetDay.kt` reads the result: change both
+  together. Its blob (`BlobArt.kt`) copies `blobShader.ts`.
 - No tab appears until its screen really works.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.

@@ -30,7 +30,7 @@ async function ensureChannel(): Promise<void> {
 
 const usesHealthConnect = () => getStepSource() === 'healthConnect';
 
-const READ_STEPS = 'android.permission.health.READ_STEPS' as Permission;
+export const READ_STEPS = 'android.permission.health.READ_STEPS' as Permission;
 
 /**
  * From Android 14, Health Connect is part of the system and its permissions are ordinary runtime

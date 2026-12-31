@@ -1,11 +1,25 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.health.READ_STEPS" />
+  <!-- Only for the widget, and only if it is allowed in Settings: new steps while Taal is closed. -->
+  <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
   <queries>
     <package android:name="com.google.android.apps.healthdata" />
   </queries>
 
   <application>
+    <receiver
+      android:name="app.taal.widget.TaalWidget"
+      android:exported="false"
+      android:label="@string/taal_widget_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/taal_widget_info" />
+    </receiver>
+
     <!-- Health Connect refuses to ask for a permission unless the app can explain it. -->
     <activity
       android:name="app.taal.steps.StepsRationaleActivity"
