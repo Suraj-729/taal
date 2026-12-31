@@ -14,15 +14,19 @@ interface Props {
   /** Stays above the tab bar, in thumb reach. */
   footer?: ReactNode;
   scrollRef?: Ref<ScrollViewInstance>;
+  onScrollTo?: (y: number) => void;
   children: ReactNode;
 }
 
-export function Screen({ title, corner, footer, scrollRef, children }: Props) {
+export function Screen({ title, corner, footer, scrollRef, onScrollTo, children }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.screen}>
       <ScrollView
         ref={scrollRef}
+        onScroll={onScrollTo && ((event) => onScrollTo(event.nativeEvent.contentOffset.y))}
+        scrollEventThrottle={16}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingTop: insets.top + space.s }]}
         showsVerticalScrollIndicator={false}>
         <View style={styles.header}>

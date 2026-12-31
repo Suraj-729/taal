@@ -33,7 +33,7 @@ LOGIC (pure functions with unit tests)
 - Fibre target: 15 g per 1000 kcal. Editable.
 - Safety: never set calories below BMR, never target more than 0.5 kg loss per week, and offer no weight-loss goal if BMI is under 18.5 or age is under 18.
 - Label calories as estimates. State that the app is not medical advice.
-- Take food values from a named source such as IFCT 2017. Store the source per item. Never invent values.
+- Take food values from a named source: USDA FoodData Central first. IFCT 2017 needs written permission from NIN before it can be stored in an app. Store the source per item. Never invent values.
 
 GPS RULES
 - Start only when the user taps Start. Use a foreground service with a visible notification so tracking continues with the screen locked.

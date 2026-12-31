@@ -1,3 +1,4 @@
+import type { Nutrients, Portion } from '@/logic/food';
 import type { ActivityLevel, BmiStandard, Diet, Goal, LossPace, Sex } from '@/logic/types';
 import type { HeightUnit, WeightUnit } from '@/logic/units';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -71,4 +72,20 @@ export interface DayRecord {
   waterMl: number;
   stepGoal: number | null;
   waterGoalMl: number | null;
+}
+
+/** Something eaten. The numbers are for the whole portion, as they were when it was logged. */
+export interface LoggedFood {
+  id: number;
+  /** The food's key. The food itself may have been deleted since. */
+  food: string;
+  name: string;
+  portion: Portion;
+  nutrients: Nutrients;
+}
+
+/** A food eaten before, with the amount from last time. */
+export interface RecentFood {
+  food: string;
+  portion: Portion;
 }

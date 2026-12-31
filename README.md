@@ -28,16 +28,17 @@ npx expo run:android --variant release    # standalone app
 npm run check    # type-check, lint, tests
 ```
 
-## What works now (Phases 1 to 3)
+## What works now (Phases 1 to 4)
 
 - Onboarding: eight questions, then location, steps and reminders, each explained first
-- Today: the blob, steps, calories burned walking, water, streak, and your eating targets
+- Today: the blob, steps, calories burned, water, streak, and what you ate against your targets
+- Food: 135 everyday foods with search, favourites, your own foods, and one tap to log a recent one
 - Run: live map, distance, time, pace and calories, with pause, auto-pause and a hold to finish.
   Then a summary with a time for each km and a card to share
 - Body: BMI with Indian or WHO bands, and a weight log (one entry per day)
 - Settings: edit any answer, daily goals, protein and fibre, street map, permissions, delete all data
 
-Tabs for Food and Progress appear when those screens are built.
+The Progress tab appears when that screen is built.
 
 ## How steps are counted
 
@@ -70,6 +71,26 @@ app while a notification keeps it running. The older `startLocationUpdatesAsync`
 through Android's job queue, which can hold them back and drops the oldest when it fills up. Read
 the changelog before upgrading Expo.
 
+## Where food numbers come from
+
+The list is in `src/data/foods.ts`. Every food carries its source, the app shows it, and each logged
+entry keeps a copy.
+
+| Source | Used for | Licence |
+|---|---|---|
+| [USDA FoodData Central](https://fdc.nal.usda.gov) (SR Legacy, FNDDS 2021-2023) | Almost everything, including dal, idli, dosa, sambar and biryani | Public domain (CC0) |
+| [UK CoFID 2021](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid) | Paneer. USDA's entry has 22 g of carbs, which real paneer doesn't | Open Government Licence v3.0 |
+| A simple recipe, with USDA numbers for each part | 16 home dishes USDA lacks or makes differently, such as roti, poha, rajma and pakhala | |
+
+- **IFCT 2017 is not used.** Its imprint doesn't allow storing it in a product without written
+  permission from the National Institute of Nutrition, and this repository is public.
+- The recipes are this app's own choice of amounts, not measurements. Each food page lists them.
+- The paneer row was read from a page that quotes CoFID, not from the CoFID spreadsheet itself.
+- Pieces use USDA's portion weights where it has them (roti 40 g, idli 38 g). A katori holds 150 ml.
+  Other sizes are round everyday amounts, and grams always show.
+- Not in the list because no open source was found: jalebi, gulab jamun, rasgulla, pav bhaji and
+  many others. People can add their own from a packet.
+
 ## What uses the internet
 
 Only street maps. They come from [OpenFreeMap](https://openfreemap.org), free and without a key.
@@ -87,7 +108,10 @@ off, and runs work the same without it.
 | Unsafe goal later | If a new weight takes BMI under 18.5, a loss goal pauses by itself |
 | Step goal | 7,000 a day, editable |
 | Water goal | 8 glasses of 250 ml, editable |
-| Streak | A day counts when you reach either goal. A day in progress never breaks it |
+| Streak | A day counts when you reach steps or water. A day in progress never breaks it |
+| Blob | Four equal goals: steps, water, protein and fibre. Calories are a guide, not a goal to fill |
+| Over the calorie target | Said in the same calm words and colours as under it |
+| Fibre a packet doesn't list | Shown as a dash and left out of the day's total |
 | Water colour | Ice blue `#A8E4FF`, since the spec gives none |
 | Backups | Off, so health data is not copied to Google Drive |
 | Map | MapLibre with OpenFreeMap instead of Google Maps, so no key is needed |
@@ -105,5 +129,5 @@ SQLite with versioned migrations. Each table arrives in the phase that uses it.
 | 1 | `profile`, `settings`, `weight_log` |
 | 2 | `daily_steps`, `water_log` |
 | 3 | `runs`, `run_points` |
-| 4 | `foods` (with a source per item), `food_log` |
+| 4 | `food_log` (with a source per entry), `my_foods`, `favourite_foods` |
 | 6 | `reminders`, `badges` |

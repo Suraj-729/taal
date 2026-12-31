@@ -29,6 +29,7 @@ export default function TabsLayout() {
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.base } }}>
       <Tabs.Screen name="index" options={{ title: 'Today' }} />
+      <Tabs.Screen name="food" options={{ title: 'Food' }} />
       <Tabs.Screen name="run" options={{ title: 'Run' }} />
       <Tabs.Screen name="body" options={{ title: 'Body' }} />
     </Tabs>

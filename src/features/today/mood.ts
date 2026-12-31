@@ -10,6 +10,6 @@ export function blobMood({ overall, allDone }: GoalProgress): string {
 }
 
 export function streakText(days: number): string {
-  if (days === 0) return 'Hit either goal today to start a streak';
+  if (days === 0) return 'Reach your steps or water goal to start a streak';
   return days === 1 ? '1 day in a row' : `${days} days in a row`;
 }

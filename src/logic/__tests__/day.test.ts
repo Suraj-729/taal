@@ -14,23 +14,35 @@ describe('calendar days', () => {
 });
 
 describe('goalProgress', () => {
+  const all = { ...goals, proteinG: 80, fibreG: 30 };
+  const full = { steps: 7000, waterMl: 2000, protein: 80, fibre: 30 };
+
   it('averages the goals and caps each at full', () => {
-    expect(goalProgress({ steps: 14_000, waterMl: 1000 }, goals)).toEqual({
+    expect(goalProgress({ steps: 14_000, waterMl: 1000, protein: 40, fibre: 0 }, all)).toEqual({
       steps: 1,
       water: 0.5,
-      overall: 0.75,
+      protein: 0.5,
+      fibre: 0,
+      overall: 0.5,
       allDone: false,
     });
   });
 
   it('is only done when every goal is met', () => {
-    expect(goalProgress({ steps: 7000, waterMl: 2000 }, goals).allDone).toBe(true);
-    expect(goalProgress({ steps: 6999, waterMl: 2000 }, goals).allDone).toBe(false);
+    expect(goalProgress(full, all).allDone).toBe(true);
+    for (const goal of ['steps', 'waterMl', 'protein', 'fibre'] as const) {
+      expect(goalProgress({ ...full, [goal]: full[goal] - 1 }, all).allDone).toBe(false);
+    }
+  });
+
+  it('agrees with the whole grams on screen', () => {
+    expect(goalProgress({ ...full, protein: 79.6 }, all).protein).toBe(1); // shows as 80 of 80
+    expect(goalProgress({ ...full, protein: 79.4 }, all).protein).toBeLessThan(1);
   });
 });
 
 describe('streak', () => {
-  it('counts a day when either goal is met', () => {
+  it('counts a day when steps or water is met', () => {
     expect(countsForStreak({ steps: 7000, waterMl: 0 }, goals)).toBe(true);
     expect(countsForStreak({ steps: 0, waterMl: 2000 }, goals)).toBe(true);
     expect(countsForStreak({ steps: 6999, waterMl: 1999 }, goals)).toBe(false);

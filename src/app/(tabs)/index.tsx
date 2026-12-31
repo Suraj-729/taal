@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { Blob } from '@/features/blob/Blob';
@@ -10,9 +11,11 @@ import { StepsSlab } from '@/features/today/StepsSlab';
 import { EstimateNote, TargetSlabs } from '@/features/today/TargetSlabs';
 import { WaterSlab } from '@/features/today/WaterSlab';
 import { dayPart } from '@/logic/dates';
+import { addUp } from '@/logic/food';
 import { goalProgress } from '@/logic/goals';
 import { useApp } from '@/store/app';
 import { useDay } from '@/store/day';
+import { useFood } from '@/store/food';
 import { useDayRefresh } from '@/store/useDayRefresh';
 import { useNow } from '@/store/useNow';
 import { usePlan } from '@/store/usePlan';
@@ -22,6 +25,7 @@ export default function Today() {
   const profile = useApp((state) => state.profile);
   const settings = useApp((state) => state.settings);
   const day = useDay();
+  const food = useFood();
   const plan = usePlan();
   const now = useNow();
   const scroll = useRef<ScrollViewInstance>(null);
@@ -37,7 +41,12 @@ export default function Today() {
 
   if (!profile || !plan) return null; // the root layout only opens this once both exist
 
-  const progress = goalProgress(day, settings);
+  const eaten = addUp(food.entries.map((entry) => entry.nutrients));
+  const progress = goalProgress(
+    { steps: day.steps, waterMl: day.waterMl, protein: eaten.protein, fibre: eaten.fibre },
+    { ...settings, proteinG: plan.targets.proteinG, fibreG: plan.targets.fibreG },
+  );
+  const loaded = day.loaded && food.status === 'ready';
   const mood = blobMood(progress);
   const lossPaused = profile.goal === 'lose' && plan.lossBlock !== null;
 
@@ -57,7 +66,7 @@ export default function Today() {
       <View style={styles.blob}>
         <Blob
           progress={progress}
-          celebrating={day.loaded && progress.allDone && !day.celebrated}
+          celebrating={loaded && progress.allDone && !day.celebrated}
           onCelebrate={onCelebrate}
           label={`Your blob. ${mood} Today’s goals are ${Math.round(progress.overall * 100)} percent done.`}
         />
@@ -88,9 +97,9 @@ export default function Today() {
 
       <View style={styles.eat}>
         <Txt variant="heading" accessibilityRole="header">
-          To eat today
+          Food today
         </Txt>
-        <Txt color="muted">Your targets. Tap one to see the maths.</Txt>
+        <Txt color="muted">Tap one to see where its target comes from.</Txt>
       </View>
       {lossPaused && (
         <View style={styles.notice}>
@@ -102,12 +111,21 @@ export default function Today() {
           </Txt>
         </View>
       )}
+      {food.status === 'error' && (
+        <View style={styles.notice}>
+          <Txt variant="strong">Your food didn’t load</Txt>
+          <Txt>It is still saved on this phone.</Txt>
+          <Button kind="quiet" label="Try again" onPress={() => void food.refresh()} />
+        </View>
+      )}
       <TargetSlabs
         targets={plan.targets}
         kg={plan.kg}
         weightUnit={settings.weightUnit}
         runKcal={plan.runKcal}
+        eaten={eaten}
       />
+      <Button label="Log food" onPress={() => router.navigate('/food')} />
       <EstimateNote />
     </Screen>
   );

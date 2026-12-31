@@ -113,6 +113,47 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (run_id, seq)
   ) STRICT, WITHOUT ROWID;
   `,
+  // 4: food
+  `
+  -- Foods people add themselves, per 100 g. The built-in list ships with the app, in src/data/foods.ts.
+  -- AUTOINCREMENT so a deleted food's number is never given to another one.
+  CREATE TABLE my_foods (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    serving_g REAL NOT NULL CHECK (serving_g > 0),
+    kcal REAL NOT NULL CHECK (kcal >= 0),
+    protein_g REAL NOT NULL CHECK (protein_g >= 0),
+    carbs_g REAL NOT NULL CHECK (carbs_g >= 0),
+    fat_g REAL NOT NULL CHECK (fat_g >= 0),
+    fibre_g REAL CHECK (fibre_g >= 0)
+  ) STRICT;
+
+  CREATE TABLE favourite_foods (
+    food TEXT PRIMARY KEY,
+    added_at INTEGER NOT NULL
+  ) STRICT;
+
+  -- Each entry keeps its own copy of the numbers and where they came from, so changing or
+  -- deleting a food later never rewrites a past day.
+  CREATE TABLE food_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    day TEXT NOT NULL,
+    food TEXT NOT NULL,
+    name TEXT NOT NULL,
+    source TEXT NOT NULL,
+    serving TEXT NOT NULL,
+    serving_g REAL NOT NULL CHECK (serving_g > 0),
+    quantity REAL NOT NULL CHECK (quantity > 0),
+    kcal REAL NOT NULL CHECK (kcal >= 0),
+    protein_g REAL NOT NULL CHECK (protein_g >= 0),
+    carbs_g REAL NOT NULL CHECK (carbs_g >= 0),
+    fat_g REAL NOT NULL CHECK (fat_g >= 0),
+    fibre_g REAL CHECK (fibre_g >= 0),
+    logged_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX food_log_day ON food_log (day);
+  CREATE INDEX food_log_food ON food_log (food);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

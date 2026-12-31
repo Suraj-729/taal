@@ -1,6 +1,6 @@
 import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
 import * as Haptics from 'expo-haptics';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
@@ -25,7 +25,8 @@ const effect = Skia.RuntimeEffect.Make(BLOB_SHADER);
 const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16) / 255;
 const rgb = (hex: string) => [channel(hex, 1), channel(hex, 3), channel(hex, 5)];
 /** Same order as the layers, from the ground up. */
-const TINTS = [...rgb(colors.move), ...rgb(colors.water)];
+const LAYERS = ['steps', 'water', 'protein', 'fibre'] as const;
+const TINTS = [colors.move, colors.water, colors.protein, colors.fibre].flatMap(rgb);
 
 /** One strong beat, then three lighter ones, like the bars in onboarding. */
 const BEATS = [1, 0.45, 0.6, 0.45];
@@ -36,7 +37,7 @@ const SHORT_SCREEN = 720;
 const HEADROOM = 0.25;
 
 /** What was on screen last, so coming back to Home carries on instead of starting from zero. */
-const shown = { steps: 0, water: 0 };
+const shown = { steps: 0, water: 0, protein: 0, fibre: 0 };
 
 interface Props {
   progress: GoalProgress;
@@ -59,9 +60,14 @@ export function Blob({ progress, celebrating, onCelebrate, label }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
   const height = screenHeight < SHORT_SCREEN ? 200 : 270;
   const still = useReducedMotion();
+  // Food is logged on another tab while this one keeps running. The blob holds still until it is
+  // back on screen, so it fills up, and bursts, where it can be seen.
+  const focused = useIsFocused();
 
   const steps = useSharedValue(shown.steps);
   const water = useSharedValue(shown.water);
+  const protein = useSharedValue(shown.protein);
+  const fibre = useSharedValue(shown.fibre);
   const joy = useSharedValue(progress.allDone && !celebrating ? 1 : 0);
   const poke = useSharedValue(0);
   const burst = useSharedValue(0);
@@ -72,13 +78,16 @@ export function Blob({ progress, celebrating, onCelebrate, label }: Props) {
   const seconds = useSharedValue(1);
 
   useEffect(() => {
-    shown.steps = progress.steps;
-    shown.water = progress.water;
+    if (!focused) return;
+    for (const layer of LAYERS) shown[layer] = progress[layer];
     steps.set(withSpring(progress.steps, spring));
     water.set(withSpring(progress.water, spring));
-  }, [progress.steps, progress.water, steps, water]);
+    protein.set(withSpring(progress.protein, spring));
+    fibre.set(withSpring(progress.fibre, spring));
+  }, [focused, progress, steps, water, protein, fibre]);
 
   useEffect(() => {
+    if (!focused) return;
     if (!celebrating) {
       joy.set(withTiming(progress.allDone ? 1 : 0, { duration: 250 }));
       return;
@@ -90,9 +99,11 @@ export function Blob({ progress, celebrating, onCelebrate, label }: Props) {
       burst.set(0);
       burst.set(withDelay(350, withTiming(1, { duration: BURST_MS, easing: Easing.linear })));
     }
-  }, [celebrating, onCelebrate, progress.allDone, still, joy, burst]);
+  }, [focused, celebrating, onCelebrate, progress.allDone, still, joy, burst]);
 
-  const energy = useDerivedValue(() => clamp01((steps.get() + water.get()) / 2));
+  const energy = useDerivedValue(() =>
+    clamp01((steps.get() + water.get() + protein.get() + fibre.get()) / LAYERS.length),
+  );
 
   const frames = useFrameCallback((frame) => {
     const passed = Math.min(frame.timeSincePreviousFrame ?? 16, 50) / 1000;
@@ -125,7 +136,7 @@ export function Blob({ progress, celebrating, onCelebrate, label }: Props) {
       eyes: clamp01(awake * 3) * lids,
       joy: joy.get(),
       look: [lookX.get(), lookY.get()],
-      fill: [clamp01(steps.get()), clamp01(water.get())],
+      fill: [steps.get(), water.get(), protein.get(), fibre.get()].map(clamp01),
       tint: TINTS,
     };
   });

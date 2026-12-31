@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { Slab } from '@/components/Slab';
 import { Txt } from '@/components/Txt';
+import { leftToEat } from '@/features/food/words';
+import { foodShare, share } from '@/logic/goals';
 import type { Targets } from '@/logic/targets';
 import { formatWeight, formatWhole, type WeightUnit } from '@/logic/units';
 import { colors, space } from '@/theme';
@@ -17,13 +19,15 @@ interface Props {
   weightUnit: WeightUnit;
   /** The part of today's burn that came from recorded runs. */
   runKcal?: number;
+  /** What was eaten so far. Without it, only the targets show. */
+  eaten?: { kcal: number; protein: number; fibre: number };
 }
 
 const signed = (amount: number, isFirst: boolean) =>
   isFirst ? formatWhole(amount) : `${amount < 0 ? '−' : '+'}${formatWhole(Math.abs(amount))}`;
 
-/** The three daily targets. Tap one to see how it was worked out. */
-export function TargetSlabs({ targets, kg, weightUnit, runKcal = 0 }: Props) {
+/** The three daily targets, filled by what was eaten. Tap one to see how it was worked out. */
+export function TargetSlabs({ targets, kg, weightUnit, runKcal = 0, eaten }: Props) {
   const [open, setOpen] = useState<SlabId | null>(null);
   const toggle = (id: SlabId) => () => setOpen((current) => (current === id ? null : id));
 
@@ -32,9 +36,15 @@ export function TargetSlabs({ targets, kg, weightUnit, runKcal = 0 }: Props) {
       <Slab
         first
         tone="food"
-        name="Calories to eat"
-        value={formatWhole(targets.kcal)}
+        name={eaten ? 'Eaten today' : 'Calories to eat'}
+        value={formatWhole(eaten?.kcal ?? targets.kcal)}
         unit="kcal"
+        goal={
+          eaten && {
+            progress: share(eaten.kcal, targets.kcal),
+            facts: [`Target ${formatWhole(targets.kcal)}`, leftToEat(eaten.kcal, targets.kcal)],
+          }
+        }
         open={open === 'food'}
         onPress={toggle('food')}>
         <View style={styles.math}>
@@ -59,8 +69,14 @@ export function TargetSlabs({ targets, kg, weightUnit, runKcal = 0 }: Props) {
       <Slab
         tone="protein"
         name="Protein"
-        value={formatWhole(targets.proteinG)}
+        value={formatWhole(eaten?.protein ?? targets.proteinG)}
         unit="g"
+        goal={
+          eaten && {
+            progress: foodShare(eaten.protein, targets.proteinG),
+            facts: [`Goal ${formatWhole(targets.proteinG)} g`],
+          }
+        }
         open={open === 'protein'}
         onPress={toggle('protein')}>
         <Txt color="ink" style={styles.note}>
@@ -71,8 +87,14 @@ export function TargetSlabs({ targets, kg, weightUnit, runKcal = 0 }: Props) {
         last
         tone="fibre"
         name="Fibre"
-        value={formatWhole(targets.fibreG)}
+        value={formatWhole(eaten?.fibre ?? targets.fibreG)}
         unit="g"
+        goal={
+          eaten && {
+            progress: foodShare(eaten.fibre, targets.fibreG),
+            facts: [`Goal ${formatWhole(targets.fibreG)} g`],
+          }
+        }
         open={open === 'fibre'}
         onPress={toggle('fibre')}>
         <Txt color="ink" style={styles.note}>

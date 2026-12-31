@@ -12,22 +12,48 @@ export interface DayTotals {
   waterMl: number;
 }
 
+export interface FoodGoals {
+  proteinG: number;
+  fibreG: number;
+}
+
 export interface GoalProgress {
   /** Each from 0 to 1. */
   steps: number;
   water: number;
+  protein: number;
+  fibre: number;
   /** Average of the goals, from 0 to 1. */
   overall: number;
   allDone: boolean;
 }
 
-const share = (value: number, goal: number) =>
+/** How far along a goal is, from 0 to 1. */
+export const share = (value: number, goal: number) =>
   goal > 0 ? Math.min(1, Math.max(0, value / goal)) : 0;
 
-export function goalProgress(totals: DayTotals, goals: DayGoals): GoalProgress {
-  const steps = share(totals.steps, goals.stepGoal);
-  const water = share(totals.waterMl, goals.waterGoalMl);
-  return { steps, water, overall: (steps + water) / 2, allDone: steps === 1 && water === 1 };
+/**
+ * Food goals are whole grams on screen, so half a gram short already reads as done.
+ * Calories are left out on purpose: they are a guide, and eating more is never a win to chase.
+ */
+export const foodShare = (value: number, goal: number) => share(Math.round(value), goal);
+
+export function goalProgress(
+  totals: DayTotals & { protein: number; fibre: number },
+  goals: DayGoals & FoodGoals,
+): GoalProgress {
+  const parts = {
+    steps: share(totals.steps, goals.stepGoal),
+    water: share(totals.waterMl, goals.waterGoalMl),
+    protein: foodShare(totals.protein, goals.proteinG),
+    fibre: foodShare(totals.fibre, goals.fibreG),
+  };
+  const all = Object.values(parts);
+  return {
+    ...parts,
+    overall: all.reduce((sum, part) => sum + part, 0) / all.length,
+    allDone: all.every((part) => part === 1),
+  };
 }
 
 /** One goal is enough to keep a streak. Asking for all of them would punish ordinary days. */

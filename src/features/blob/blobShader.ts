@@ -4,7 +4,7 @@
  * Units: the canvas is 2 tall with the ground at y = 0. Its layers are a real chart: each goal
  * owns an equal share of the body, filled as far as that goal has got.
  */
-export const BLOB_GOALS = 2;
+export const BLOB_GOALS = 4;
 
 export const BLOB_SHADER = `
 uniform float2 size;

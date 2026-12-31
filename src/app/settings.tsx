@@ -20,6 +20,7 @@ import { formatHeight, formatWeight, formatWhole } from '@/logic/units';
 import { clearMapCache } from '@/services/mapCache';
 import { useApp } from '@/store/app';
 import { useDay } from '@/store/day';
+import { useFood } from '@/store/food';
 import { useRun } from '@/store/run';
 import { usePlan } from '@/store/usePlan';
 import { space } from '@/theme';
@@ -47,6 +48,7 @@ export default function Settings() {
   const insets = useSafeAreaInsets();
   const { profile, settings, updateSettings, deleteEverything } = useApp();
   const resetDay = useDay((state) => state.reset);
+  const resetFood = useFood((state) => state.reset);
   const plan = usePlan();
   const [problem, setProblem] = useState<string | null>(null);
   if (!profile || !plan) return null; // the root layout only opens this once both exist
@@ -67,6 +69,7 @@ export default function Settings() {
       // Leftovers outside the database. If one fails, the data itself is still gone.
       await Promise.all([clearMapCache(), deleteCard()]);
       resetDay();
+      resetFood();
     })().catch((error: unknown) => {
       console.error('Could not delete data', error);
       setProblem('Your data was not fully deleted. Please try again.');
@@ -145,7 +148,7 @@ export default function Settings() {
           label="Steps"
           value={settings.stepGoal}
           text={formatWhole(settings.stepGoal)}
-          rule="One goal a day keeps your streak"
+          rule="Reach steps or water to keep your streak"
           min={STEP_GOAL.min}
           max={STEP_GOAL.max}
           step={STEP_GOAL.step}
@@ -193,7 +196,7 @@ export default function Settings() {
         <HoldButton
           label="Hold to delete all data"
           confirmTitle="Delete all data?"
-          confirmBody="Your profile, settings, weight, steps, water, runs and routes will be erased. This can’t be undone."
+          confirmBody="Your profile, settings, weight, steps, water, food, runs and routes will be erased. This can’t be undone."
           confirmAction="Delete everything"
           onComplete={erase}
         />
@@ -214,6 +217,16 @@ export default function Settings() {
         <Txt color="muted">
           Running burns about 1 kcal for each kg and km. Slower parts of a recorded run use the
           walking rule. Steps taken during a run aren’t counted again as walking.
+        </Txt>
+        <Txt color="muted">
+          Most food numbers are from USDA FoodData Central (U.S. Department of Agriculture,
+          Agricultural Research Service). Paneer is from the UK’s CoFID 2021, which contains public
+          sector information licensed under the Open Government Licence v3.0. A few home dishes are
+          worked out from a simple recipe. Every food shows its own source.
+        </Txt>
+        <Txt color="muted">
+          A katori here holds 150 ml and a glass 250 ml. Homes differ, so weigh once with Grams if
+          you want to be closer.
         </Txt>
         <Txt color="muted">
           These are estimates, not medical advice. Talk to a doctor or dietitian before big changes.
