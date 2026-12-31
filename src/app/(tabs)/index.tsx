@@ -73,7 +73,7 @@ export default function Today() {
           steps={day.steps}
           goal={settings.stepGoal}
           progress={progress.steps}
-          walkKcal={plan.walkKcal}
+          activeKcal={plan.walkKcal + plan.runKcal}
           onAllow={() => void day.allowSteps()}
           onRetry={() => void day.refresh()}
         />
@@ -102,7 +102,12 @@ export default function Today() {
           </Txt>
         </View>
       )}
-      <TargetSlabs targets={plan.targets} kg={plan.kg} weightUnit={settings.weightUnit} />
+      <TargetSlabs
+        targets={plan.targets}
+        kg={plan.kg}
+        weightUnit={settings.weightUnit}
+        runKcal={plan.runKcal}
+      />
       <EstimateNote />
     </Screen>
   );

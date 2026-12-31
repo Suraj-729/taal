@@ -54,6 +54,7 @@ describe('profile and settings', () => {
       fibrePer1000: null,
       stepGoal: 7000,
       waterGoalMl: 2000,
+      streetMap: true,
     });
   });
 

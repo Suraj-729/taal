@@ -29,6 +29,8 @@ export interface Settings {
   fibrePer1000: number | null;
   stepGoal: number;
   waterGoalMl: number;
+  /** Load street maps from the internet behind a route. */
+  streetMap: boolean;
 }
 
 export interface WeightEntry {
@@ -37,6 +39,30 @@ export interface WeightEntry {
 }
 
 export type StepSource = 'healthConnect' | 'sensor';
+
+/** A finished run. */
+export interface Run {
+  id: number;
+  day: string;
+  startedAt: number;
+  endedAt: number;
+  distanceM: number;
+  /** The part of distanceM covered at running speed. */
+  runM: number;
+  movingMs: number;
+  longestGapMs: number;
+  kcal: number;
+  steps: number;
+  /** The route as a small SVG path in a 100 by 100 box. */
+  sketch: string;
+}
+
+/** A run that was started and never finished: either recording now, or interrupted. */
+export interface OpenRun {
+  id: number;
+  startedAt: number;
+  stepsAtStart: number | null;
+}
 
 /** One day as the streak and Home see it. Goals are the ones that were set on that day. */
 export interface DayRecord {

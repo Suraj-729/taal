@@ -15,13 +15,15 @@ interface Props {
   targets: Targets;
   kg: number;
   weightUnit: WeightUnit;
+  /** The part of today's burn that came from recorded runs. */
+  runKcal?: number;
 }
 
 const signed = (amount: number, isFirst: boolean) =>
   isFirst ? formatWhole(amount) : `${amount < 0 ? '−' : '+'}${formatWhole(Math.abs(amount))}`;
 
 /** The three daily targets. Tap one to see how it was worked out. */
-export function TargetSlabs({ targets, kg, weightUnit }: Props) {
+export function TargetSlabs({ targets, kg, weightUnit, runKcal = 0 }: Props) {
   const [open, setOpen] = useState<SlabId | null>(null);
   const toggle = (id: SlabId) => () => setOpen((current) => (current === id ? null : id));
 
@@ -36,7 +38,7 @@ export function TargetSlabs({ targets, kg, weightUnit }: Props) {
         open={open === 'food'}
         onPress={toggle('food')}>
         <View style={styles.math}>
-          {calorieMath(targets).map((row, index) => (
+          {calorieMath(targets, runKcal).map((row, index) => (
             <View key={row.label} style={styles.row}>
               <Txt color="ink">{row.label}</Txt>
               <Txt variant="strong" color="ink">

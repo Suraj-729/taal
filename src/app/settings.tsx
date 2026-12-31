@@ -10,14 +10,17 @@ import { Txt } from '@/components/Txt';
 import type { Settings as SettingsData } from '@/db/types';
 import type { Field } from '@/features/questions/draft';
 import { PermissionRows } from '@/features/settings/PermissionRows';
+import { deleteCard } from '@/features/run/shareCard';
 import { ControlRow, Group, LinkRow, StepperRow } from '@/features/settings/Row';
 import { GLASS_ML, STEP_GOAL, WATER_GOAL_ML } from '@/logic/goals';
 import { LOSS_PACES } from '@/logic/safety';
 import { FIBRE_LIMITS, PROTEIN_LIMITS } from '@/logic/targets';
 import type { ActivityLevel, Goal } from '@/logic/types';
 import { formatHeight, formatWeight, formatWhole } from '@/logic/units';
+import { clearMapCache } from '@/services/mapCache';
 import { useApp } from '@/store/app';
 import { useDay } from '@/store/day';
+import { useRun } from '@/store/run';
 import { usePlan } from '@/store/usePlan';
 import { space } from '@/theme';
 
@@ -31,6 +34,11 @@ const ACTIVITY: Record<ActivityLevel, string> = {
   runner: 'I run most weeks',
   strength: 'I lift',
 };
+
+const STREETS = [
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+] as const;
 
 const edit = (field: Field) => () =>
   router.push({ pathname: '/edit/[field]', params: { field } });
@@ -53,7 +61,13 @@ export default function Settings() {
 
   const erase = () => {
     setProblem(null);
-    deleteEverything().then(resetDay).catch((error: unknown) => {
+    (async () => {
+      await useRun.getState().abandon(); // a run in progress would keep writing
+      await deleteEverything();
+      // Leftovers outside the database. If one fails, the data itself is still gone.
+      await Promise.all([clearMapCache(), deleteCard()]);
+      resetDay();
+    })().catch((error: unknown) => {
       console.error('Could not delete data', error);
       setProblem('Your data was not fully deleted. Please try again.');
     });
@@ -149,6 +163,21 @@ export default function Settings() {
         />
       </Group>
 
+      <Group title="Running">
+        <ControlRow label="Street map">
+          <Segmented
+            label="Street map"
+            options={STREETS}
+            value={settings.streetMap ? 'on' : 'off'}
+            onChange={(value) => change({ streetMap: value === 'on' })}
+          />
+          <Txt variant="small" color="muted">
+            Streets load from OpenFreeMap, which can see which area you look at, but never your
+            route. When off, routes draw on a plain background and nothing is loaded.
+          </Txt>
+        </ControlRow>
+      </Group>
+
       <Group title="Permissions">
         <PermissionRows />
       </Group>
@@ -164,7 +193,7 @@ export default function Settings() {
         <HoldButton
           label="Hold to delete all data"
           confirmTitle="Delete all data?"
-          confirmBody="Your profile, settings, weight, steps and water will be erased. This can’t be undone."
+          confirmBody="Your profile, settings, weight, steps, water, runs and routes will be erased. This can’t be undone."
           confirmAction="Delete everything"
           onComplete={erase}
         />
@@ -181,6 +210,10 @@ export default function Settings() {
         <Txt color="muted">
           Walking burns about 0.5 kcal for each kg and km. Distance comes from your steps and
           height, so treat it as a rough guide.
+        </Txt>
+        <Txt color="muted">
+          Running burns about 1 kcal for each kg and km. Slower parts of a recorded run use the
+          walking rule. Steps taken during a run aren’t counted again as walking.
         </Txt>
         <Txt color="muted">
           These are estimates, not medical advice. Talk to a doctor or dietitian before big changes.

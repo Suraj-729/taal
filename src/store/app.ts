@@ -38,6 +38,7 @@ const DEFAULT_SETTINGS: Settings = {
   fibrePer1000: null,
   stepGoal: STEP_GOAL.default,
   waterGoalMl: WATER_GOAL_ML.default,
+  streetMap: true,
 };
 
 function toProfile({ age, ...rest }: NewProfile): Profile {

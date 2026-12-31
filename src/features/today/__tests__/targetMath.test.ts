@@ -22,11 +22,14 @@ it('always adds up to the target on screen', () => {
           proteinPerKg: null,
           fibrePer1000: null,
         });
-        const sum = calorieMath(targets).reduce((total, row) => total + row.amount, 0);
-        expect(sum).toBe(targets.kcal);
-        expect(calorieMath(targets).some((row) => row.label === 'Walking today')).toBe(
-          trackedActivityKcal > 0,
-        );
+        for (const runKcal of [0, trackedActivityKcal / 3, trackedActivityKcal]) {
+          const rows = calorieMath(targets, runKcal);
+          const has = (label: string) => rows.some((row) => row.label === label);
+          expect(rows.reduce((total, row) => total + row.amount, 0)).toBe(targets.kcal);
+          expect(rows.every((row) => row.label !== 'Runs today' || row.amount > 0)).toBe(true);
+          expect(has('Runs today')).toBe(runKcal > 0);
+          expect(has('Walking today')).toBe(trackedActivityKcal > runKcal);
+        }
       }
     }
   }

@@ -8,16 +8,17 @@ STACK
 - Android first; keep the code iOS-ready
 - Development build, not Expo Go, because native modules are needed
 - Motion: Reanimated, Gesture Handler, Skia, expo-haptics
-- Maps and GPS: react-native-maps with Google provider, expo-location, expo-task-manager
+- GPS: the phone's built-in location through expo-location. No API key.
+- Map: MapLibre React Native with free OpenStreetMap-based tiles (OpenFreeMap). No Google Maps key. If tiles don't load or there is no internet, keep tracking and draw the route line on a plain dark background.
 - Steps: Health Connect. Do NOT use Google Fit APIs. Fall back to the phone's step sensor
 - Data: expo-sqlite, offline-first, no login. State: Zustand
 - Notifications: expo-notifications, local only
-- Check each library's current docs before using it. Keep the Maps key in .env
+- Check each library's current docs before using it.
 
 SCREENS
 1. Onboarding: name, age, sex, height, weight, activity level, goal (lose / maintain / gain), veg or non-veg. One question per screen. Explain each permission before asking for it.
 2. Home: today's steps, calories eaten and burned, protein, fibre, water, streak.
-3. Run: live Google map, route line, distance, time, current and average pace, calories, pause / resume, hold to finish, then a summary with km splits and a shareable card.
+3. Run: live map, route line, distance, time, current and average pace, calories, pause / resume, hold to finish, then a summary with km splits and a shareable card.
 4. Food: search, recents, favourites, custom food, portion stepper. Show calories, protein, carbs, fat and fibre. Include common Indian foods (roti, rice, dal, paneer, egg, chicken, curd, poha, idli, dosa, chana, soya, whey).
 5. Body: BMI calculator with animated gauge, weight log, 7-day average trend line.
 6. Progress: weekly and monthly charts, personal bests, badges.

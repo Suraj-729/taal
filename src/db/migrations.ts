@@ -74,6 +74,45 @@ const MIGRATIONS: readonly string[] = [
     celebrated INTEGER NOT NULL DEFAULT 0 CHECK (celebrated IN (0, 1))
   ) STRICT;
   `,
+
+  // 3: runs
+  `
+  ALTER TABLE settings ADD COLUMN street_map INTEGER NOT NULL DEFAULT 1
+    CHECK (street_map IN (0, 1));
+
+  -- ended_at stays empty while recording. The totals are filled in when the run is finished:
+  -- until then every saved point carries its own.
+  CREATE TABLE runs (
+    id INTEGER PRIMARY KEY,
+    day TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    steps_at_start INTEGER,
+    distance_m REAL NOT NULL DEFAULT 0 CHECK (distance_m >= 0),
+    run_m REAL NOT NULL DEFAULT 0 CHECK (run_m >= 0),
+    moving_ms INTEGER NOT NULL DEFAULT 0 CHECK (moving_ms >= 0),
+    longest_gap_ms INTEGER NOT NULL DEFAULT 0,
+    kcal REAL NOT NULL DEFAULT 0,
+    steps INTEGER NOT NULL DEFAULT 0,
+    sketch TEXT NOT NULL DEFAULT ''
+  ) STRICT;
+  CREATE INDEX runs_started ON runs (started_at);
+  CREATE UNIQUE INDEX one_open_run ON runs ((1)) WHERE ended_at IS NULL;
+
+  CREATE TABLE run_points (
+    run_id INTEGER NOT NULL REFERENCES runs (id),
+    seq INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    lat REAL NOT NULL,
+    lng REAL NOT NULL,
+    accuracy REAL NOT NULL,
+    segment INTEGER NOT NULL,
+    distance_m REAL NOT NULL,
+    run_m REAL NOT NULL,
+    moving_ms INTEGER NOT NULL,
+    PRIMARY KEY (run_id, seq)
+  ) STRICT, WITHOUT ROWID;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

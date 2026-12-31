@@ -13,7 +13,14 @@ const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 /** Glyph widths of Bricolage Grotesque ExtraBold, as a share of font size. */
 const DIGIT_WIDTHS = [0.67, 0.36, 0.613, 0.611, 0.638, 0.615, 0.662, 0.517, 0.661, 0.658];
 const WIDEST_DIGIT = Math.max(...DIGIT_WIDTHS);
-const MARK_WIDTHS: Record<string, number> = { ',': 0.212, '.': 0.252, "'": 0.187, '"': 0.381 };
+const MARK_WIDTHS: Record<string, number> = {
+  ',': 0.212,
+  '.': 0.252,
+  ':': 0.262,
+  '–': 0.545,
+  "'": 0.187,
+  '"': 0.381,
+};
 const TIGHTEN = 0.015;
 const LINE = 1.08;
 

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { getDb } from '@/db/client';
 import * as queries from '@/db/dayQueries';
+import { getDayRuns } from '@/db/runQueries';
 import { localDay } from '@/logic/dates';
 import { countsForStreak, GLASS_ML, type DayGoals } from '@/logic/goals';
 import { streakLength } from '@/logic/streak';
@@ -21,6 +22,8 @@ interface DayState {
   stepStatus: StepStatus;
   steps: number;
   waterMl: number;
+  /** Today's finished runs. */
+  runs: readonly { kcal: number; steps: number }[];
   streak: number;
   celebrated: boolean;
   /** False until the first refresh, so nothing animates from made-up zeros. */
@@ -38,6 +41,7 @@ const empty = () => ({
   stepStatus: 'loading' as StepStatus,
   steps: 0,
   waterMl: 0,
+  runs: [],
   streak: 0,
   celebrated: false,
   loaded: false,
@@ -71,9 +75,10 @@ export const useDay = create<DayState>()((set, get) => {
     const db = await getDb();
     const day = localDay(new Date());
     const goals = currentGoals();
-    const [days, celebrated] = await Promise.all([
+    const [days, celebrated, runs] = await Promise.all([
       queries.getDays(db),
       queries.wasCelebrated(db, day),
+      getDayRuns(db, day),
     ]);
     const counted = days
       .filter((d) =>
@@ -90,6 +95,7 @@ export const useDay = create<DayState>()((set, get) => {
       day,
       steps: today?.steps ?? 0,
       waterMl: today?.waterMl ?? 0,
+      runs,
       streak: streakLength(new Set(counted), day),
       // A celebration may have started while this was reading. Never play it twice.
       celebrated: celebrated || (get().celebrated && get().day === day),

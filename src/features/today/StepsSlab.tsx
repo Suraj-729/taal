@@ -15,7 +15,8 @@ interface Props {
   steps: number;
   goal: number;
   progress: number;
-  walkKcal: number;
+  /** From walking and recorded runs together, since the step count includes both. */
+  activeKcal: number;
   onAllow: () => void;
   onRetry: () => void;
 }
@@ -37,7 +38,7 @@ function Message({ title, body, action }: {
 }
 
 export function StepsSlab(props: Props) {
-  const { status, steps, goal, progress, walkKcal, onAllow, onRetry } = props;
+  const { status, steps, goal, progress, activeKcal, onAllow, onRetry } = props;
   const { width } = useWindowDimensions();
   // Steps already stored are still true when a new reading isn't possible.
   const showCount = status === 'ready' || steps > 0;
@@ -61,8 +62,8 @@ export function StepsSlab(props: Props) {
           <Bar progress={progress} />
           <View style={styles.facts}>
             <Txt color="ink">{`Goal ${formatWhole(goal)}`}</Txt>
-            {walkKcal >= 1 && (
-              <Txt color="ink">{`About ${formatWhole(walkKcal)} kcal burned`}</Txt>
+            {activeKcal >= 1 && (
+              <Txt color="ink">{`About ${formatWhole(activeKcal)} kcal burned`}</Txt>
             )}
           </View>
         </>

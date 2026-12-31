@@ -28,14 +28,16 @@ npx expo run:android --variant release    # standalone app
 npm run check    # type-check, lint, tests
 ```
 
-## What works now (Phases 1 and 2)
+## What works now (Phases 1 to 3)
 
 - Onboarding: eight questions, then location, steps and reminders, each explained first
 - Today: the blob, steps, calories burned walking, water, streak, and your eating targets
+- Run: live map, distance, time, pace and calories, with pause, auto-pause and a hold to finish.
+  Then a summary with a time for each km and a card to share
 - Body: BMI with Indian or WHO bands, and a weight log (one entry per day)
-- Settings: edit any answer, daily goals, protein and fibre, permissions, delete all data
+- Settings: edit any answer, daily goals, protein and fibre, street map, permissions, delete all data
 
-Tabs for Run, Food and Progress appear when those screens are built.
+Tabs for Food and Progress appear when those screens are built.
 
 ## How steps are counted
 
@@ -48,6 +50,31 @@ No watch is needed. Taal picks the best source the phone has:
    opened for a while, steps that crossed midnight are shared between the days by time.
 
 Android 8 is the oldest version supported. Steps on iPhone are not built yet.
+
+## How a run is measured
+
+1. The phone gives a GPS reading every second. Readings worse than 25 m, or that would need more
+   than 10 m/s, are dropped.
+2. A Kalman filter (`src/logic/smooth.ts`) takes out the side-to-side wobble. Without it, adding up
+   the wobble made a simulated walk about 10% too long.
+3. A move counts once it is over 3 m, or half the reading's uncertainty if that is more.
+4. Each counted point is written to the database before the next reading arrives. If the app is
+   killed, it offers the run back the next time it opens.
+5. Under 0.5 m/s for 10 seconds pauses the clock. Moving again restarts it.
+
+In simulation this stays within 5% on an ordinary signal and drifts to around 10% on a poor one.
+Real phones and streets still have to confirm that.
+
+Tracking uses `expo-location/next`, which is in beta in SDK 58. It hands readings straight to the
+app while a notification keeps it running. The older `startLocationUpdatesAsync` sends each one
+through Android's job queue, which can hold them back and drops the oldest when it fills up. Read
+the changelog before upgrading Expo.
+
+## What uses the internet
+
+Only street maps. They come from [OpenFreeMap](https://openfreemap.org), free and without a key.
+Its servers can see which map area is asked for, never the route. Settings > Street map turns it
+off, and runs work the same without it.
 
 ## Choices the spec left open
 
@@ -63,6 +90,11 @@ Android 8 is the oldest version supported. Steps on iPhone are not built yet.
 | Streak | A day counts when you reach either goal. A day in progress never breaks it |
 | Water colour | Ice blue `#A8E4FF`, since the spec gives none |
 | Backups | Off, so health data is not copied to Google Drive |
+| Map | MapLibre with OpenFreeMap instead of Google Maps, so no key is needed |
+| Walking inside a run | Under 7.2 km/h uses the walking calorie rule |
+| Steps in a run | The phone's count, or a minimum worked out from distance if that is higher |
+| Very short runs | Under 50 m, the app asks whether to save |
+| Share card | Shape of the route only. No map, no place names |
 
 ## Database
 

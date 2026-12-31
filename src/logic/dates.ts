@@ -46,6 +46,14 @@ export function formatDay(day: string, today: string): string {
   return year === thisYear ? base : `${base} ${year}`;
 }
 
+/** Time of day, like 6:05 am. */
+export function formatClock(at: number): string {
+  const date = new Date(at);
+  const hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
+}
+
 export function dayPart(now: Date): 'Morning' | 'Afternoon' | 'Evening' {
   const hour = now.getHours();
   if (hour < 12) return 'Morning';

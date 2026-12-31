@@ -1,9 +1,11 @@
 import {
   calculateBmr,
   dailyBurn,
+  recordedKcal,
   runKcal,
+  stepsDuringRun,
   stepsToKm,
-  trackedActivityKcal,
+  walkingKcal,
   walkKcal,
 } from '../energy';
 
@@ -43,26 +45,38 @@ describe('activity calories', () => {
     expect(stepsToKm(-5, 170, 'male')).toBe(0);
   });
 
-  it('does not count steps taken during a run twice', () => {
-    const body = { kg: 70, heightCm: 170, sex: 'male' as const };
-    const walkOnly = trackedActivityKcal({ ...body, totalSteps: 4000, runs: [] });
-    const withRun = trackedActivityKcal({
+  it('gives the walked part of a recorded run the walking rule', () => {
+    expect(recordedKcal(70, 5000, 0)).toBe(350);
+    expect(recordedKcal(70, 3000, 2000)).toBe(210 + 70);
+  });
+
+  const body = { kg: 70, heightCm: 170, sex: 'male' as const };
+
+  it('does not count steps taken during a run as walking', () => {
+    const walkOnly = walkingKcal({ ...body, totalSteps: 4000, runs: [] });
+    const withRuns = walkingKcal({
       ...body,
       totalSteps: 10_000,
-      runs: [{ km: 5, steps: 6000 }],
+      runs: [{ steps: 5000 }, { steps: 1000 }],
     });
-    expect(withRun).toBeCloseTo(walkOnly + 350, 6);
+    expect(withRuns).toBeCloseTo(walkOnly, 6);
   });
 
   it('never goes negative when a run has more steps than the day total', () => {
-    expect(
-      trackedActivityKcal({
-        kg: 70,
-        heightCm: 170,
-        sex: 'female',
-        totalSteps: 100,
-        runs: [{ km: 1, steps: 1300 }],
-      }),
-    ).toBe(70);
+    expect(walkingKcal({ ...body, totalSteps: 100, runs: [{ steps: 1300 }] })).toBe(0);
+  });
+
+  it('uses distance when the step count is late or missing', () => {
+    const run = { runM: 6000, walkM: 0, heightCm: 170, sex: 'male' as const };
+    expect(stepsDuringRun({ ...run, measured: null })).toBe(5000);
+    expect(stepsDuringRun({ ...run, measured: 40 })).toBe(5000);
+    expect(stepsDuringRun({ ...run, measured: 5800 })).toBe(5800);
+  });
+
+  it('counts a recorded walk once, at the same rate as its steps', () => {
+    const walkM = 1000 * stepsToKm(2000, 170, 'male');
+    const steps = stepsDuringRun({ runM: 0, walkM, heightCm: 170, sex: 'male', measured: null });
+    expect(steps).toBe(2000);
+    expect(walkingKcal({ ...body, totalSteps: 2000, runs: [{ steps }] })).toBe(0);
   });
 });

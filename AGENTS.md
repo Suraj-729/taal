@@ -3,7 +3,7 @@
 A private, offline running and health app. Android first.
 
 - Full spec: `docs/SPEC.md`. It is built in phases; stop after each phase for the owner's OK.
-- Done: Phases 1 and 2. Next: Phase 3 (run tracking).
+- Done: Phases 1 to 3. Next: Phase 4 (food, protein and fibre).
 - `npm run check` must pass before anything is called done.
 - Formulas live in `src/logic` as pure functions with tests. Screens never do their own maths.
 - Safety rules live in `src/logic/safety.ts` and `targets.ts`. Never loosen them.
@@ -12,7 +12,12 @@ A private, offline running and health app. Android first.
   off-white, or ink when they sit on a coloured slab.
 - Steps come through `modules/taal-steps`, a small native module. Nothing else reads them.
 - The blob is the only thing that loops, and only while Home is on screen.
-- Nothing leaves the phone: no analytics, no network calls, `allowBackup` stays false.
+- Nothing leaves the phone: no analytics, `allowBackup` stays false. The only network calls are
+  street-map tiles from OpenFreeMap, and Settings can turn those off. Never send a route anywhere.
+- A run lives in `src/store/run.ts`, outside React, because it goes on with the screen locked. It
+  must never depend on a JS timer: Android stops those in the background.
+- GPS goes through `src/services/gps.ts` only. Every rule about readings is in `src/logic/run.ts`.
+- Steps taken in a run are never also counted as walking (`stepsDuringRun`, `walkingKcal`).
 - No tab appears until its screen really works.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.

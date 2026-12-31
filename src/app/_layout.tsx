@@ -63,6 +63,13 @@ export default function RootLayout() {
             <Stack.Protected guard={onboarded}>
               <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
               <Stack.Screen name="settings" />
+              {/* Swiping back by accident in the middle of a run would be no fun. */}
+              <Stack.Screen
+                name="run/live"
+                options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+              />
+              <Stack.Screen name="run/[id]" />
+              <Stack.Screen name="run/recover" options={{ animation: 'fade', gestureEnabled: false }} />
               <Stack.Screen name="edit/[field]" options={{ animation: 'slide_from_bottom' }} />
             </Stack.Protected>
           </Stack>
