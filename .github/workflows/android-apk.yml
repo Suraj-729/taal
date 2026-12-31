@@ -29,6 +29,8 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: gradle
+          # The Gradle files are generated later, so key the cache on the lockfile instead.
+          cache-dependency-path: package-lock.json
 
       - run: npm ci
 
