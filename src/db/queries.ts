@@ -23,7 +23,8 @@ export async function saveProfile(db: Db, p: Profile): Promise<void> {
 export async function getSettings(db: Db): Promise<Settings> {
   const row = await db.getFirstAsync<Settings>(
     `SELECT height_unit AS heightUnit, weight_unit AS weightUnit, bmi_standard AS bmiStandard,
-            loss_pace AS lossPace, protein_per_kg AS proteinPerKg, fibre_per_1000 AS fibrePer1000
+            loss_pace AS lossPace, protein_per_kg AS proteinPerKg, fibre_per_1000 AS fibrePer1000,
+            step_goal AS stepGoal, water_goal_ml AS waterGoalMl
      FROM settings WHERE id = 1`,
   );
   if (!row) throw new Error('Settings row is missing');
@@ -33,8 +34,17 @@ export async function getSettings(db: Db): Promise<Settings> {
 export async function saveSettings(db: Db, s: Settings): Promise<void> {
   await db.runAsync(
     `UPDATE settings SET height_unit = ?, weight_unit = ?, bmi_standard = ?, loss_pace = ?,
-       protein_per_kg = ?, fibre_per_1000 = ? WHERE id = 1`,
-    [s.heightUnit, s.weightUnit, s.bmiStandard, s.lossPace, s.proteinPerKg, s.fibrePer1000],
+       protein_per_kg = ?, fibre_per_1000 = ?, step_goal = ?, water_goal_ml = ? WHERE id = 1`,
+    [
+      s.heightUnit,
+      s.weightUnit,
+      s.bmiStandard,
+      s.lossPace,
+      s.proteinPerKg,
+      s.fibrePer1000,
+      s.stepGoal,
+      s.waterGoalMl,
+    ],
   );
 }
 

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   BackHandler,
   KeyboardAvoidingView,
-  Linking,
   ScrollView,
   StyleSheet,
   View,
@@ -23,6 +22,7 @@ import { EstimateNote, TargetSlabs } from '@/features/today/TargetSlabs';
 import { calculateTargets } from '@/logic/targets';
 import {
   getPermission,
+  openPermissionSettings,
   requestPermission,
   type PermissionId,
   type PermissionState,
@@ -198,8 +198,8 @@ export default function Onboarding() {
               <Button label="Continue" onPress={next} />
               <Button
                 kind="quiet"
-                label="Open phone settings"
-                onPress={() => void Linking.openSettings()}
+                label="Open settings"
+                onPress={() => void openPermissionSettings(step.id)}
               />
             </>
           );

@@ -1,28 +1,97 @@
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
+import { Blob } from '@/features/blob/Blob';
+import { blobMood, streakText } from '@/features/today/mood';
+import { StepsSlab } from '@/features/today/StepsSlab';
 import { EstimateNote, TargetSlabs } from '@/features/today/TargetSlabs';
+import { WaterSlab } from '@/features/today/WaterSlab';
 import { dayPart } from '@/logic/dates';
+import { goalProgress } from '@/logic/goals';
 import { useApp } from '@/store/app';
+import { useDay } from '@/store/day';
+import { useDayRefresh } from '@/store/useDayRefresh';
 import { useNow } from '@/store/useNow';
 import { usePlan } from '@/store/usePlan';
-import { colors, radius, space } from '@/theme';
+import { colors, GUTTER, radius, space } from '@/theme';
 
 export default function Today() {
   const profile = useApp((state) => state.profile);
-  const weightUnit = useApp((state) => state.settings.weightUnit);
+  const settings = useApp((state) => state.settings);
+  const day = useDay();
   const plan = usePlan();
   const now = useNow();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [waterFailed, setWaterFailed] = useState(false);
+  useDayRefresh();
+
+  const { celebrate } = day;
+  const onCelebrate = useCallback(() => {
+    // The last glass is logged further down the page. Bring the blob back into view.
+    scroll.current?.scrollTo({ y: 0, animated: true });
+    celebrate().catch((error: unknown) => console.error('Could not save the celebration', error));
+  }, [celebrate]);
+
   if (!profile || !plan) return null; // the root layout only opens this once both exist
 
+  const progress = goalProgress(day, settings);
+  const mood = blobMood(progress);
   const lossPaused = profile.goal === 'lose' && plan.lossBlock !== null;
+
+  const water = (action: () => Promise<void>) => () => {
+    setWaterFailed(false);
+    action().catch((error: unknown) => {
+      console.error('Could not save water', error);
+      setWaterFailed(true);
+    });
+  };
 
   return (
     <Screen
+      scrollRef={scroll}
       title={`${dayPart(now)}, ${profile.name}`}
       corner={{ label: 'Settings', onPress: () => router.push('/settings') }}>
+      <View style={styles.blob}>
+        <Blob
+          progress={progress}
+          celebrating={day.loaded && progress.allDone && !day.celebrated}
+          onCelebrate={onCelebrate}
+          label={`Your blob. ${mood} Today’s goals are ${Math.round(progress.overall * 100)} percent done.`}
+        />
+      </View>
+      <View style={styles.mood}>
+        <Txt variant="heading">{mood}</Txt>
+        <Txt color="muted">{streakText(day.streak)}</Txt>
+      </View>
+
+      <View>
+        <StepsSlab
+          status={day.stepStatus}
+          steps={day.steps}
+          goal={settings.stepGoal}
+          progress={progress.steps}
+          walkKcal={plan.walkKcal}
+          onAllow={() => void day.allowSteps()}
+          onRetry={() => void day.refresh()}
+        />
+        <WaterSlab
+          waterMl={day.waterMl}
+          goalMl={settings.waterGoalMl}
+          failed={waterFailed}
+          onDrink={water(day.drinkGlass)}
+          onUndo={water(day.undoGlass)}
+        />
+      </View>
+
+      <View style={styles.eat}>
+        <Txt variant="heading" accessibilityRole="header">
+          To eat today
+        </Txt>
+        <Txt color="muted">Your targets. Tap one to see the maths.</Txt>
+      </View>
       {lossPaused && (
         <View style={styles.notice}>
           <Txt variant="strong">Your weight-loss goal is paused</Txt>
@@ -33,14 +102,17 @@ export default function Today() {
           </Txt>
         </View>
       )}
-      <Txt color="muted">Your targets for today. Tap one to see the maths.</Txt>
-      <TargetSlabs targets={plan.targets} kg={plan.kg} weightUnit={weightUnit} />
+      <TargetSlabs targets={plan.targets} kg={plan.kg} weightUnit={settings.weightUnit} />
       <EstimateNote />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  // Full width, and tucked up under the greeting, because the blob needs headroom to grow and burst.
+  blob: { marginHorizontal: -GUTTER, marginTop: -62 },
+  mood: { gap: space.xs, marginTop: -space.s },
+  eat: { gap: space.xs, paddingTop: space.m },
   notice: {
     borderRadius: radius.l,
     backgroundColor: colors.raised,

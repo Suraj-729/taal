@@ -13,10 +13,10 @@ export const PERMISSION_COPY: Record<
   },
   steps: {
     name: 'Steps',
-    title: 'Motion counts your steps',
-    why: 'Your phone’s step sensor tells us how much you walked today.',
-    promise: 'Step counts stay on this phone.',
-    ifDenied: 'No problem. Everything else works, but steps from this phone won’t be counted until you allow it.',
+    title: 'Your phone counts your steps',
+    why: 'No watch needed. Keep your phone in a pocket and it does the counting.',
+    promise: 'Taal only reads the count. It can’t change it, and your steps stay on this phone.',
+    ifDenied: 'No problem. Everything else works, but your steps won’t show until you allow it.',
   },
   notifications: {
     name: 'Reminders',

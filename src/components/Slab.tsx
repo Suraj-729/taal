@@ -10,12 +10,33 @@ import { Txt } from './Txt';
 
 const OVERLAP = 36;
 
+interface FrameProps {
+  tone: 'move' | 'water' | 'food' | 'protein' | 'fibre';
+  first?: boolean;
+  last?: boolean;
+  children: ReactNode;
+}
+
+/** The coloured block itself. Later blocks tuck over the bottom of the one before. */
+export function SlabFrame({ tone, first, last, children }: FrameProps) {
+  return (
+    <View
+      style={[
+        styles.slab,
+        { backgroundColor: colors[tone] },
+        !first && styles.tucked,
+        !last && styles.under,
+      ]}>
+      {children}
+    </View>
+  );
+}
+
 interface Props {
   tone: 'food' | 'protein' | 'fibre';
   value: string;
   unit: string;
   name: string;
-  /** Later slabs tuck over the bottom of the one before. */
   first?: boolean;
   last?: boolean;
   open?: boolean;
@@ -23,7 +44,7 @@ interface Props {
   children?: ReactNode;
 }
 
-const layout = LinearTransition.springify()
+export const slabLayout = LinearTransition.springify()
   .mass(spring.mass)
   .damping(spring.damping)
   .stiffness(spring.stiffness);
@@ -35,13 +56,7 @@ export function Slab(props: Props) {
   const unitRoom = 60 * Math.min(fontScale, 1.4);
   const numberRoom = width - 2 * (GUTTER + space.l) - space.s - unitRoom;
   const content = (
-    <View
-      style={[
-        styles.slab,
-        { backgroundColor: colors[tone] },
-        !first && styles.tucked,
-        !last && styles.under,
-      ]}>
+    <SlabFrame tone={tone} first={first} last={last}>
       <Txt variant="strong" color="ink">
         {name}
       </Txt>
@@ -61,11 +76,11 @@ export function Slab(props: Props) {
         </View>
       </View>
       {open && <Animated.View entering={FadeIn.duration(200)}>{children}</Animated.View>}
-    </View>
+    </SlabFrame>
   );
 
   return (
-    <Animated.View layout={layout}>
+    <Animated.View layout={slabLayout}>
       {onPress ? (
         <Press
           accessibilityLabel={`${name}, ${value} ${unit}`}

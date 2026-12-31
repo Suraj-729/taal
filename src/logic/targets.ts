@@ -31,6 +31,8 @@ export interface TargetInput extends BodyInput {
 export interface Targets {
   bmr: number;
   burn: number;
+  /** The part of the burn that came from tracked activity. */
+  tracked: number;
   /** The goal after safety rules. */
   goal: Goal;
   /** Negative for a deficit, positive for a surplus, before the BMR floor. */
@@ -64,6 +66,7 @@ export function calculateTargets(input: TargetInput): Targets {
   return {
     bmr,
     burn,
+    tracked: Math.max(0, input.trackedActivityKcal),
     goal,
     adjustment,
     kcal,

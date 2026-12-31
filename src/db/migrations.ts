@@ -35,6 +35,45 @@ const MIGRATIONS: readonly string[] = [
     logged_at INTEGER NOT NULL
   ) STRICT;
   `,
+
+  // 2: steps, water, daily goals
+  `
+  ALTER TABLE settings ADD COLUMN step_goal INTEGER NOT NULL DEFAULT 7000
+    CHECK (step_goal BETWEEN 1000 AND 50000);
+  ALTER TABLE settings ADD COLUMN water_goal_ml INTEGER NOT NULL DEFAULT 2000
+    CHECK (water_goal_ml BETWEEN 250 AND 6000);
+
+  CREATE TABLE daily_steps (
+    day TEXT PRIMARY KEY,
+    steps INTEGER NOT NULL CHECK (steps >= 0),
+    source TEXT NOT NULL CHECK (source IN ('healthConnect', 'sensor')),
+    updated_at INTEGER NOT NULL
+  ) STRICT;
+
+  -- The last look at the phone's own step counter, used only without Health Connect.
+  CREATE TABLE step_counter (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    total REAL NOT NULL,
+    booted_at INTEGER NOT NULL,
+    read_at INTEGER NOT NULL
+  ) STRICT;
+
+  CREATE TABLE water_log (
+    id INTEGER PRIMARY KEY,
+    day TEXT NOT NULL,
+    ml INTEGER NOT NULL CHECK (ml > 0),
+    logged_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX water_log_day ON water_log (day);
+
+  -- Goals as they stood on each day, so changing one later never rewrites a streak.
+  CREATE TABLE daily_goals (
+    day TEXT PRIMARY KEY,
+    step_goal INTEGER NOT NULL,
+    water_goal_ml INTEGER NOT NULL,
+    celebrated INTEGER NOT NULL DEFAULT 0 CHECK (celebrated IN (0, 1))
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

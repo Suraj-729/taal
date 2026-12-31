@@ -3,12 +3,15 @@
 A private, offline running and health app. Android first.
 
 - Full spec: `docs/SPEC.md`. It is built in phases; stop after each phase for the owner's OK.
-- Done: Phase 1. Next: Phase 2 (Home blob, steps from Health Connect).
+- Done: Phases 1 and 2. Next: Phase 3 (run tracking).
 - `npm run check` must pass before anything is called done.
 - Formulas live in `src/logic` as pure functions with tests. Screens never do their own maths.
 - Safety rules live in `src/logic/safety.ts` and `targets.ts`. Never loosen them.
 - Database changes are new entries in `src/db/migrations.ts`. Never edit one that has shipped.
-- Metric colours (move, food, protein, fibre) mean that metric only. Buttons are off-white.
+- Metric colours (move, food, protein, fibre, water) mean that metric only. Buttons are
+  off-white, or ink when they sit on a coloured slab.
+- Steps come through `modules/taal-steps`, a small native module. Nothing else reads them.
+- The blob is the only thing that loops, and only while Home is on screen.
 - Nothing leaves the phone: no analytics, no network calls, `allowBackup` stays false.
 - No tab appears until its screen really works.
 

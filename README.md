@@ -28,14 +28,26 @@ npx expo run:android --variant release    # standalone app
 npm run check    # type-check, lint, tests
 ```
 
-## What works now (Phase 1)
+## What works now (Phases 1 and 2)
 
 - Onboarding: eight questions, then location, steps and reminders, each explained first
-- Today: calorie, protein and fibre targets. Tap one to see the maths
+- Today: the blob, steps, calories burned walking, water, streak, and your eating targets
 - Body: BMI with Indian or WHO bands, and a weight log (one entry per day)
-- Settings: edit any answer, protein and fibre targets, permissions, delete all data
+- Settings: edit any answer, daily goals, protein and fibre, permissions, delete all data
 
 Tabs for Run, Food and Progress appear when those screens are built.
+
+## How steps are counted
+
+No watch is needed. Taal picks the best source the phone has:
+
+1. **Android 14 or newer:** Health Connect counts the phone's own steps. If a watch or another app
+   also writes steps there, Health Connect removes the overlap. Counting starts when steps are
+   first allowed.
+2. **Older phones:** the phone's step sensor. It counts since the last restart, so if the app is not
+   opened for a while, steps that crossed midnight are shared between the days by time.
+
+Android 8 is the oldest version supported. Steps on iPhone are not built yet.
 
 ## Choices the spec left open
 
@@ -46,6 +58,10 @@ Tabs for Run, Food and Progress appear when those screens are built.
 | Activity level | Sets protein only. Calories use BMR × 1.2 plus tracked activity |
 | Under 18 | No weight-loss goal and no adult BMI band. The youngest age is 13 |
 | Unsafe goal later | If a new weight takes BMI under 18.5, a loss goal pauses by itself |
+| Step goal | 7,000 a day, editable |
+| Water goal | 8 glasses of 250 ml, editable |
+| Streak | A day counts when you reach either goal. A day in progress never breaks it |
+| Water colour | Ice blue `#A8E4FF`, since the spec gives none |
 | Backups | Off, so health data is not copied to Google Drive |
 
 ## Database

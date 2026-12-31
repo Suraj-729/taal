@@ -15,6 +15,7 @@ export const colors = {
   food: '#FF5C4D',
   protein: '#5B8CFF',
   fibre: '#4FE0B0',
+  water: '#A8E4FF',
 } as const;
 
 export type ColorName = keyof typeof colors;

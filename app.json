@@ -2,7 +2,7 @@
   "expo": {
     "name": "Taal",
     "slug": "taal",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "taal",
@@ -61,6 +61,14 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#C8FF2E",
           "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
         }
       ]
     ],

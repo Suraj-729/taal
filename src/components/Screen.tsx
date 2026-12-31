@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import type { ReactNode, Ref } from 'react';
+import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, GUTTER, space, TOUCH } from '@/theme';
@@ -13,14 +13,16 @@ interface Props {
   corner?: { label: string; onPress: () => void };
   /** Stays above the tab bar, in thumb reach. */
   footer?: ReactNode;
+  scrollRef?: Ref<ScrollViewInstance>;
   children: ReactNode;
 }
 
-export function Screen({ title, corner, footer, children }: Props) {
+export function Screen({ title, corner, footer, scrollRef, children }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.screen}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + space.s }]}
         showsVerticalScrollIndicator={false}>
         <View style={styles.header}>

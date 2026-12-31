@@ -12,10 +12,12 @@ export interface MathRow {
 export function calorieMath(targets: Targets): MathRow[] {
   const bmr = Math.round(targets.bmr);
   const burn = Math.round(targets.burn);
+  const everyday = Math.round(targets.burn - targets.tracked);
   const rows: MathRow[] = [
     { label: 'Resting burn', amount: bmr },
-    { label: 'Everyday movement', amount: burn - bmr },
+    { label: 'Everyday movement', amount: everyday - bmr },
   ];
+  if (burn > everyday) rows.push({ label: 'Walking today', amount: burn - everyday });
   const adjustment = Math.round(targets.adjustment);
   if (adjustment !== 0) {
     rows.push({ label: adjustment < 0 ? 'To lose slowly' : 'To gain slowly', amount: adjustment });

@@ -1,7 +1,11 @@
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { Pedometer } from 'expo-sensors';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
+
+import TaalSteps from '../../modules/taal-steps';
+
+import { getStepSource } from './steps';
 
 export type PermissionId = 'location' | 'steps' | 'notifications';
 /** "blocked" means the system won't show its prompt again, so only phone settings can change it. */
@@ -24,6 +28,8 @@ async function ensureChannel(): Promise<void> {
   });
 }
 
+const usesHealthConnect = () => getStepSource() === 'healthConnect';
+
 const handlers: Record<
   PermissionId,
   { get: () => Promise<SystemAnswer>; request: () => Promise<SystemAnswer> }
@@ -33,8 +39,16 @@ const handlers: Record<
     request: Location.requestForegroundPermissionsAsync,
   },
   steps: {
-    get: Pedometer.getPermissionsAsync,
-    request: Pedometer.requestPermissionsAsync,
+    get: async () =>
+      usesHealthConnect()
+        ? { granted: (await TaalSteps?.hasHealthPermission()) ?? false, canAskAgain: true }
+        : Pedometer.getPermissionsAsync(),
+    // Health Connect stops showing its screen after two refusals and doesn't say so. After a
+    // refusal we offer its settings page, which always works.
+    request: async () =>
+      usesHealthConnect()
+        ? { granted: (await TaalSteps?.requestHealthPermission()) ?? false, canAskAgain: false }
+        : Pedometer.requestPermissionsAsync(),
   },
   notifications: {
     get: Notifications.getPermissionsAsync,
@@ -52,7 +66,7 @@ function toState(answer: SystemAnswer): PermissionState {
 
 async function run(id: PermissionId, action: 'get' | 'request'): Promise<PermissionState> {
   try {
-    if (id === 'steps' && !(await Pedometer.isAvailableAsync())) return 'unavailable';
+    if (id === 'steps' && getStepSource() === null) return 'unavailable';
     return toState(await handlers[id][action]());
   } catch (error) {
     console.warn(`Permission "${id}" could not be read`, error);
@@ -62,3 +76,9 @@ async function run(id: PermissionId, action: 'get' | 'request'): Promise<Permiss
 
 export const getPermission = (id: PermissionId) => run(id, 'get');
 export const requestPermission = (id: PermissionId) => run(id, 'request');
+
+/** Opens the screen where this permission can be changed by hand. */
+export async function openPermissionSettings(id: PermissionId): Promise<void> {
+  if (id === 'steps' && usesHealthConnect()) TaalSteps?.openHealthConnect();
+  else await Linking.openSettings();
+}

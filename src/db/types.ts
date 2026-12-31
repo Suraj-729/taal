@@ -27,9 +27,22 @@ export interface Settings {
   lossPace: LossPace;
   proteinPerKg: number | null;
   fibrePer1000: number | null;
+  stepGoal: number;
+  waterGoalMl: number;
 }
 
 export interface WeightEntry {
   day: string;
   kg: number;
+}
+
+export type StepSource = 'healthConnect' | 'sensor';
+
+/** One day as the streak and Home see it. Goals are the ones that were set on that day. */
+export interface DayRecord {
+  day: string;
+  steps: number;
+  waterMl: number;
+  stepGoal: number | null;
+  waterGoalMl: number | null;
 }

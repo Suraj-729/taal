@@ -52,6 +52,8 @@ describe('profile and settings', () => {
       lossPace: 0.5,
       proteinPerKg: null,
       fibrePer1000: null,
+      stepGoal: 7000,
+      waterGoalMl: 2000,
     });
   });
 

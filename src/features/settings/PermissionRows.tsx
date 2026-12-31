@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { AppState, Linking } from 'react-native';
+import { AppState } from 'react-native';
 
 import { PERMISSION_COPY, PERMISSION_ORDER } from '@/features/onboarding/permissionCopy';
 import {
   getPermission,
+  openPermissionSettings,
   requestPermission,
   type PermissionId,
   type PermissionState,
@@ -14,7 +15,7 @@ import { LinkRow } from './Row';
 const STATE_TEXT: Record<PermissionState, string> = {
   granted: 'Allowed',
   askable: 'Tap to allow',
-  blocked: 'Off, open phone settings',
+  blocked: 'Off, tap for settings',
   unavailable: 'Not on this phone',
 };
 
@@ -46,7 +47,7 @@ export function PermissionRows() {
       const state = await requestPermission(id);
       setStates((all) => ({ ...all, [id]: state }));
     } else {
-      await Linking.openSettings();
+      await openPermissionSettings(id);
     }
   };
 

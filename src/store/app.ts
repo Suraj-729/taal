@@ -4,6 +4,7 @@ import { eraseDatabase, getDb } from '@/db/client';
 import * as queries from '@/db/queries';
 import type { Profile, Settings, WeightEntry } from '@/db/types';
 import { localDay } from '@/logic/dates';
+import { STEP_GOAL, WATER_GOAL_ML } from '@/logic/goals';
 
 export type NewProfile = Omit<Profile, 'ageWhenSet' | 'ageSetOn'> & { age: number };
 export type ProfilePatch = Partial<NewProfile>;
@@ -35,6 +36,8 @@ const DEFAULT_SETTINGS: Settings = {
   lossPace: 0.5,
   proteinPerKg: null,
   fibrePer1000: null,
+  stepGoal: STEP_GOAL.default,
+  waterGoalMl: WATER_GOAL_ML.default,
 };
 
 function toProfile({ age, ...rest }: NewProfile): Profile {

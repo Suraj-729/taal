@@ -5,6 +5,23 @@ export function localDay(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+/** Moves a YYYY-MM-DD day by whole calendar days. */
+export function shiftDay(day: string, by: number): string {
+  const [year, month, date] = parseDay(day);
+  return localDay(new Date(year, month - 1, date + by));
+}
+
+export function startOfDay(day: string): Date {
+  const [year, month, date] = parseDay(day);
+  return new Date(year, month - 1, date);
+}
+
+/** Whole calendar days from one day to a later one. */
+export function daysBetween(from: string, to: string): number {
+  // Rounding absorbs the hour a clock change adds or removes.
+  return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 86_400_000);
+}
+
 function parseDay(day: string): [number, number, number] {
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
   return [year, month, date];
