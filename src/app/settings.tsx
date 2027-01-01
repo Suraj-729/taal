@@ -23,6 +23,7 @@ import { clearLeftovers } from '@/services/files';
 import { clearPhotos } from '@/services/foodPhoto';
 import { clearMapCache } from '@/services/mapCache';
 import { useApp } from '@/store/app';
+import { useCycle } from '@/store/cycle';
 import { useDay } from '@/store/day';
 import { useFood } from '@/store/food';
 import { usePhotoAi, usePhotoAiStatus } from '@/store/photoAi';
@@ -78,6 +79,7 @@ export default function Settings() {
       clearLeftovers();
       clearPhotos();
       await usePhotoAi.getState().remove();
+      await useCycle.getState().erase();
       await clearMapCache();
       resetDay();
       resetFood();
@@ -186,6 +188,15 @@ export default function Settings() {
         />
       </Group>
 
+      <Group title="Private">
+        <LinkRow
+          label="Cycle diary"
+          value={settings.cycleDiary ? (settings.cycleLock ? 'On, locked' : 'On') : 'Off'}
+          onPress={() => router.push('/cycle')}
+        />
+        <LinkRow label="Page for your doctor" value="Make one" onPress={() => router.push('/doctor')} />
+      </Group>
+
       <Group title="Food from a photo">
         <LinkRow
           label="Photo AI"
@@ -229,7 +240,7 @@ export default function Settings() {
         <HoldButton
           label="Hold to delete all data"
           confirmTitle="Delete all data?"
-          confirmBody="Your profile, settings, weight, steps, water, food, runs, routes and badges will be erased, and your OpenRouter key with them. Copies you saved stay where you put them. This can’t be undone."
+          confirmBody="Your profile, settings, weight, steps, water, food, runs, routes, badges and cycle diary will be erased, and your OpenRouter key with them. Copies you saved stay where you put them. This can’t be undone."
           confirmAction="Delete everything"
           onComplete={erase}
         />

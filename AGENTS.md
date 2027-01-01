@@ -33,6 +33,15 @@ A private, offline running and health app. Android first.
   cause for sleepiness, never tell anyone to skip food or carbs, and never name a disease. People on
   insulin can be harmed by skipping food, and in India an app that monitors a disease is a medical
   device. Every constant there has its source next to it.
+- The cycle diary is private. It is sealed in `src/services/diary.ts` before it reaches the database and
+  opened only by `src/store/cycle.ts`, after the lock. Never log it, never put it in a reminder, the
+  widget, a badge or a route parameter, and call `useDiaryScreen` on every screen that shows it. Its key
+  stays in `expo-secure-store`, without `requireAuthentication`: Android throws such keys away when a
+  fingerprint is added.
+- The diary gives a range of dates, never one date, never fertile days, and never the name of a disease.
+  Symptom keys are saved on phones: never change or reuse one.
+- The page for a doctor says what was written down, never what it means. Everything typed goes through
+  `escapeHtml`.
 - Body fat is a range, for adults with a BMI from 18.5, and stays closed until it is tapped.
 - Food and weight words stay neutral: no praise for less, no alarm for more.
 - A day without data is empty, never zero, and averages leave it out (`buildSeries`).

@@ -62,6 +62,13 @@ export default function Body() {
       />
 
       {fat && <BodyFatSection fat={fat} unit={settings.weightUnit} />}
+      {(settings.cycleDiary || profile.sex === 'female') && (
+        <Button
+          kind="quiet"
+          label={settings.cycleDiary ? 'Cycle diary' : 'Keep a cycle diary'}
+          onPress={() => router.push('/cycle')}
+        />
+      )}
 
       <View style={styles.log}>
         <Txt variant="heading" accessibilityRole="header">

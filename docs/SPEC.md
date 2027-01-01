@@ -22,6 +22,7 @@ SCREENS
 4. Food: search, recents, favourites, custom food, portion stepper. Show calories, protein, carbs, fat and fibre. Include common Indian foods (roti, rice, dal, paneer, egg, chicken, curd, poha, idli, dosa, chana, soya, whey).
    After a meal (added in 0.8.0): the sugar its carbs turn into, its size for this body, when blood sugar often peaks, and how awake the person is. Learns their own pattern. No number for blood sugar or insulin.
 5. Body: BMI calculator with animated gauge, weight log, 7-day average trend line.
+   Cycle diary (added in 0.9.0): bleeding and symptoms, a date range for irregular cycles, encrypted and locked. A page for the doctor as a PDF.
 6. Progress: weekly and monthly charts, personal bests, badges.
 7. Settings: goals, units, reminders, quiet hours, export data and bring it back, delete all data.
 8. Home screen widget (added later): everything on Home at a glance, kept fresh while the app is closed.

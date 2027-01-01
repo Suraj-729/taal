@@ -39,6 +39,10 @@ export interface Settings {
   cardBackground: boolean;
   /** A key from features/run/stickers.ts. */
   cardSticker: string;
+  /** The cycle diary is turned on. */
+  cycleDiary: boolean;
+  /** Ask for a fingerprint or the phone's PIN before it opens. */
+  cycleLock: boolean;
 }
 
 export interface WeightEntry {

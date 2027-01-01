@@ -72,6 +72,9 @@ npm run check    # type-check, lint, tests
   an emoji that runs your route
 - Body: your weight as a 7-day average line, BMI with Indian or WHO bands and other weights to try,
   a weight log (one entry per day), and body fat as a range when you ask for it
+- Cycle diary, off until you turn it on: bleeding and symptoms by day, and a range of dates for the
+  next period that gets wider when cycles are irregular. Encrypted, and locked with your fingerprint or PIN
+- A page for your doctor: one PDF with the parts you pick, to send, print or save
 - Progress: weeks and months of steps, running, calories, protein, fibre and water, how each
   compares with the stretch before, personal bests, and 13 badges
 - Reminders: seven kinds, each with its own switch, plus quiet hours
@@ -185,6 +188,38 @@ you logged (`src/logic/meal.ts`, `src/logic/bodyFat.ts`):
 All of this is for adults. Body fat also stays away below a BMI of 18.5. The card never tells anyone
 to skip food: for people who take insulin or some tablets, that can be dangerous.
 
+## The cycle diary
+
+Made for any cycle, steady or not. Everything about dates is in `src/logic/cycle.ts`.
+
+- **Day 1** is the first day of bleeding. Spotting doesn't count. Bleeding again after more than ten
+  days without any begins a new cycle.
+- **The range** needs three finished cycles and uses the last twelve. Cycle lengths are treated as
+  log-normal with an unknown middle and spread, which gives a Student's t distribution, and days that
+  already passed are ruled out. It starts from [612,613 cycles](https://pmc.ncbi.nlm.nih.gov/articles/PMC6710244/)
+  (29.3 days, varying by 2.6), with the weight of only half a cycle, so a person's own count soon.
+- **How often it is right:** in simulation 75 to 98 times in 100, for bodies from steady to very
+  irregular. When cycles are all over the place Taal mostly says it can't tell. If it does give
+  dates then, they are right only about 6 times in 10.
+- **It gives no dates** when the range would be wider than 45 days, or after 90 days without a period.
+  Then it suggests a doctor, as the
+  [2023 international guideline](https://pmc.ncbi.nlm.nih.gov/articles/PMC10505534/) and the
+  [NHS](https://www.nhs.uk/conditions/periods/) do.
+- **It says nothing about fertile days.** It isn't a way to avoid or plan a pregnancy.
+
+**Who can read it.** Each month is sealed with AES-256-GCM before it reaches the database. The key is in
+Android's key store and never leaves the phone. The lock asks for a fingerprint, a face or the phone's
+PIN each time the diary opens. Without a screen lock on the phone there is nothing to ask for, so it
+opens. While it is open, screenshots and the list of recent apps stay blank. It is never in a reminder
+or the widget. A copy of your data leaves it out unless you put it in, and then it can be read by
+anyone who has the file. Somebody who can unlock your phone can open the diary too.
+
+**The page for a doctor** (`src/logic/doctor.ts`) holds what was written down and nothing about what it
+might mean. Weight is off until you add it.
+
+Taal names no disease here on purpose. Under India's medical device rules, an app meant to monitor or
+manage a disease can count as a medical device. Ask a doctor and CDSCO before describing it that way.
+
 ## The home screen widget
 
 Add it from Settings > Home screen widget, or hold an empty spot on the home screen, tap Widgets and
@@ -252,6 +287,8 @@ A photo can't show oil, ghee or the depth of a bowl, so treat the amounts as a s
 | Fast weight loss | Above 1 kg a week over two weeks or more, a calm line suggests a doctor |
 | After a meal | Sugar in grams, a time and your own pattern. No number for blood sugar or insulin, because a phone can't measure them |
 | Question after lunch | Off until you ask for it, once a day, and it counts towards the 4 |
+| Lock | Your phone's own, for the diary only. Taal keeps no PIN of its own that could be forgotten |
+| Cycle diary in a copy | Asked each time, left out otherwise |
 | Backups | Off, so health data is not copied to Google Drive |
 | Map | MapLibre with OpenFreeMap instead of Google Maps, so no key is needed |
 | Walking inside a run | Under 7.2 km/h uses the walking calorie rule |
@@ -276,3 +313,4 @@ SQLite with versioned migrations. Each table arrives in the phase that uses it.
 | 5 | `fastest_km_ms` in `runs` |
 | 6 | `reminders`, `reminder_plan`, `badges`; quiet hours and the card's look in `settings` |
 | 0.8.0 | `meal_notes` |
+| 0.9.0 | `private_log` (sealed); `cycle_diary` and `cycle_lock` in `settings` |

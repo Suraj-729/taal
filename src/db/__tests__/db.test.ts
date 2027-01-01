@@ -59,6 +59,8 @@ describe('profile and settings', () => {
       quietTo: 420,
       cardBackground: true,
       cardSticker: 'runner',
+      cycleDiary: false,
+      cycleLock: true,
     });
   });
 

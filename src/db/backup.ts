@@ -1,9 +1,12 @@
+import { readDiary, type Diary } from '@/logic/cycle';
+
 import { SCHEMA_VERSION } from './migrations';
 import type { Db } from './types';
 
 /**
  * Everything that belongs to the person, parents before children. Left out on purpose:
- * `step_counter`, which only means something to the phone that wrote it, and `reminder_plan`.
+ * `step_counter`, which only means something to the phone that wrote it, `reminder_plan`, and
+ * `private_log`, which no other phone could open. The cycle diary goes in on its own, and only when asked.
  */
 export const BACKUP_TABLES = [
   'profile',
@@ -44,6 +47,8 @@ export interface Backup {
   tables: Partial<Record<Table, TableCopy>>;
   /** The last number given out in tables that never use one twice. */
   sequences: Record<string, number>;
+  /** The cycle diary, if it was put in. */
+  diary: Diary | null;
 }
 
 /** other: not a Taal copy. newer: made by a later version of the app. broken: parts are missing. */
@@ -64,7 +69,12 @@ const columnsOf = (db: Db, table: Table) => db.getAllAsync<Column>(`PRAGMA table
  * Hands over the whole copy as JSON, piece by piece, because a year of runs is too much to hold as
  * one list of objects.
  */
-export async function writeBackup(db: Db, savedOn: string, write: (text: string) => Promise<void>): Promise<void> {
+export async function writeBackup(
+  db: Db,
+  savedOn: string,
+  write: (text: string) => Promise<void>,
+  diary: Diary | null = null,
+): Promise<void> {
   const numbers = await db.getAllAsync<{ name: string; seq: number }>('SELECT name, seq FROM sqlite_sequence');
   const sequences = Object.fromEntries(numbers.map(({ name, seq }) => [name, seq]));
   await write(`{"app":"taal","schema":${SCHEMA_VERSION},"savedOn":${JSON.stringify(savedOn)},"sequences":${JSON.stringify(sequences)},"tables":{`);
@@ -87,7 +97,7 @@ export async function writeBackup(db: Db, savedOn: string, write: (text: string)
     }
     await write(']}');
   }
-  await write('\n}}\n');
+  await write(`\n}${diary ? `,\n"diary":${JSON.stringify(diary)}` : ''}}\n`);
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -121,12 +131,14 @@ export function readBackup(text: string): Backup {
   }
   const needed = [tables.profile, tables.settings, tables.weight_log];
   if (needed.some((table) => !table || table.rows.length === 0)) throw new BackupError('broken');
+  const diary = data.diary === undefined ? null : readDiary(data.diary);
+  if (data.diary !== undefined && !diary) throw new BackupError('broken');
   const sequences = Object.fromEntries(
     Object.entries(isRecord(data.sequences) ? data.sequences : {}).filter(
       (entry): entry is [string, number] => typeof entry[1] === 'number',
     ),
   );
-  return { schema: data.schema, savedOn: data.savedOn, tables, sequences };
+  return { schema: data.schema, savedOn: data.savedOn, tables, sequences, diary };
 }
 
 export const countRows = (backup: Backup, table: Table) => backup.tables[table]?.rows.length ?? 0;

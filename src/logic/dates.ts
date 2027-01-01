@@ -46,6 +46,12 @@ export function formatDay(day: string, today: string): string {
   return year === thisYear ? base : `${base} ${year}`;
 }
 
+/** A full date for paper, where "Today" would mean nothing: 12 Jan 2027. */
+export function formatDate(day: string): string {
+  const [year, month, date] = parseDay(day);
+  return `${date} ${MONTHS[month - 1]} ${year}`;
+}
+
 /** Time of day, like 6:05 am. */
 export function formatClock(at: number): string {
   const date = new Date(at);

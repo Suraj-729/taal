@@ -206,6 +206,18 @@ const MIGRATIONS: readonly string[] = [
   ) STRICT;
   CREATE INDEX food_log_logged ON food_log (logged_at);
   `,
+
+  // 8: the cycle diary
+  `
+  ALTER TABLE settings ADD COLUMN cycle_diary INTEGER NOT NULL DEFAULT 0 CHECK (cycle_diary IN (0, 1));
+  ALTER TABLE settings ADD COLUMN cycle_lock INTEGER NOT NULL DEFAULT 1 CHECK (cycle_lock IN (0, 1));
+
+  -- One month of the diary each, sealed with a key that is not in this file (services/diary.ts).
+  CREATE TABLE private_log (
+    month TEXT PRIMARY KEY,
+    sealed TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -44,6 +44,8 @@ const DEFAULT_SETTINGS: Settings = {
   quietTo: QUIET_HOURS.to,
   cardBackground: true,
   cardSticker: 'runner',
+  cycleDiary: false,
+  cycleLock: true,
 };
 
 function toProfile({ age, ...rest }: NewProfile): Profile {

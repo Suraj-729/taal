@@ -90,6 +90,8 @@ export default function RootLayout() {
               <Stack.Screen name="food/new" options={{ animation: 'slide_from_bottom' }} />
               <Stack.Screen name="food/photo" options={{ animation: 'slide_from_bottom' }} />
               <Stack.Screen name="photo-key" />
+              <Stack.Screen name="cycle" />
+              <Stack.Screen name="doctor" />
               <Stack.Screen name="edit/[field]" options={{ animation: 'slide_from_bottom' }} />
             </Stack.Protected>
           </Stack>

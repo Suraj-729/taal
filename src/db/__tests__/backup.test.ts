@@ -64,7 +64,7 @@ it('knows every table, so nothing new is ever left out by accident', async () =>
   const tables = await db.getAllAsync<{ name: string }>(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
   );
-  const skipped = ['step_counter', 'reminder_plan'];
+  const skipped = ['step_counter', 'reminder_plan', 'private_log']; // the diary goes in unsealed, when asked
   expect(tables.map(({ name }) => name).sort()).toEqual([...BACKUP_TABLES, ...skipped].sort());
 });
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Taal",
     "slug": "taal",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "taal",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "app.taal.mobile",
-      "versionCode": 8,
+      "versionCode": 9,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#0E0F12",
@@ -76,6 +76,12 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Taal asks for your face only to open your private diary."
+        }
+      ],
       [
         "expo-image-picker",
         {

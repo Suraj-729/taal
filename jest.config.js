@@ -5,5 +5,5 @@ module.exports = {
   resolver: 'react-native-reanimated/jest/resolver.js',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
-  testPathIgnorePatterns: ['/node_modules/', 'testDb.ts'],
+  testPathIgnorePatterns: ['/node_modules/', 'testDb.ts', 'cryptoStub.ts'],
 };

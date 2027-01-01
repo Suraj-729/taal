@@ -1,15 +1,32 @@
 import { restoreBackup, type Backup, type BackupError } from '@/db/backup';
 import { getDb } from '@/db/client';
+import { hasDiary, replaceSealedMonths } from '@/db/diaryQueries';
+import { getSettings, saveSettings } from '@/db/queries';
+import { sealDiary } from '@/services/diary';
 
 import { useApp } from './app';
+import { useCycle } from './cycle';
 import { useDay } from './day';
 import { useFood } from './food';
 import { useRun } from './run';
 
-/** Swaps everything on the phone for what is in a copy, then reads it all in again. */
+/**
+ * Swaps everything on the phone for what is in a copy, then reads it all in again. A cycle diary on
+ * this phone stays, unless the copy brings its own.
+ */
 export async function bringBack(backup: Backup): Promise<void> {
   await useRun.getState().abandon(); // a run in progress would keep writing
-  await restoreBackup(await getDb(), backup);
+  const db = await getDb();
+  const { cycleDiary, cycleLock } = useApp.getState().settings;
+  const diary = backup.diary && (await sealDiary(backup.diary));
+  await restoreBackup(db, backup);
+  if (diary) {
+    await replaceSealedMonths(db, diary);
+    await saveSettings(db, { ...(await getSettings(db)), cycleDiary: true });
+  } else if (await hasDiary(db)) {
+    await saveSettings(db, { ...(await getSettings(db)), cycleDiary, cycleLock });
+  }
+  useCycle.getState().close();
   useDay.getState().reset();
   useFood.getState().reset();
   await useApp.getState().load();
