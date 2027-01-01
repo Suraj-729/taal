@@ -35,6 +35,7 @@ function useOpenReminder() {
           return router.push('/food/add');
         case 'water':
           return router.dismissTo({ pathname: '/', params: { show: 'water' } });
+        case 'awake':
         case 'protein':
           return router.dismissTo('/food');
         case 'recap':

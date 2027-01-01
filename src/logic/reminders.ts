@@ -4,7 +4,7 @@ import type { Diet } from './types';
 import { formatWhole } from './units';
 
 /** In the order Settings shows them. */
-export const REMINDERS = ['meal', 'water', 'protein', 'steps', 'streak', 'recap'] as const;
+export const REMINDERS = ['meal', 'awake', 'water', 'protein', 'steps', 'streak', 'recap'] as const;
 export type Reminder = (typeof REMINDERS)[number];
 
 export interface ReminderSetting {
@@ -24,6 +24,8 @@ const at = (hour: number, minute = 0) => hour * 60 + minute;
 
 export const REMINDER_DEFAULTS: ReminderSettings = {
   meal: { enabled: true, minute: at(14) },
+  // Comes an hour after lunch, whenever that was, so its own time is never used.
+  awake: { enabled: false, minute: at(14) },
   water: { enabled: true, minute: at(16, 30) },
   protein: { enabled: true, minute: at(19, 30) },
   steps: { enabled: true, minute: at(18, 30) },
@@ -47,7 +49,7 @@ const STREAK_WORTH_KEEPING = 2;
 const STEPS_PER_MINUTE = 100;
 
 /** Who goes first on a day with more reminders than the limit allows. */
-const PRIORITY: readonly Reminder[] = ['streak', 'recap', 'meal', 'protein', 'water', 'steps'];
+const PRIORITY: readonly Reminder[] = ['awake', 'streak', 'recap', 'meal', 'protein', 'water', 'steps'];
 
 /** The first and last time a reminder may have. */
 export const wakingLimits = ({ from, to }: QuietHours) => ({ min: to, max: from - TIME_STEP });
@@ -61,6 +63,8 @@ export function wakingMinute(minute: number, quiet: QuietHours): number {
 /** Everything reminders know about today, as of the last time the app looked. */
 export interface TodayFacts {
   foodLogged: boolean;
+  /** When to ask how today's lunch went. Null when there was none, or it has an answer. */
+  lunchAskAt: number | null;
   proteinLeftG: number;
   waterLeftMl: number;
   /** Null when steps aren't allowed or can't be counted. */
@@ -76,6 +80,8 @@ export function isDone(kind: Reminder, today: TodayFacts): boolean {
   switch (kind) {
     case 'meal':
       return today.foodLogged;
+    case 'awake':
+      return today.lunchAskAt === null;
     case 'water':
       return today.waterLeftMl <= 0;
     case 'protein':
@@ -99,6 +105,8 @@ function fits(kind: Reminder, ahead: number, day: string, today: TodayFacts): bo
     case 'meal':
     case 'water':
       return true;
+    case 'awake':
+      return ahead === 0;
     case 'protein':
       return ahead === 0 && today.foodLogged && today.proteinLeftG >= PROTEIN_WORTH_SAYING_G;
     case 'steps':
@@ -132,6 +140,11 @@ export function reminderText(
         { title: 'The food log is hungry', body: 'Feed it whatever you had today.' },
         { title: 'What was on the plate?', body: 'Tell Taal while you still remember.' },
         { title: 'Chai counts too', body: 'Log it in a couple of taps.' },
+      ]);
+    case 'awake':
+      return pick([
+        { title: 'How awake are you?', body: 'One tap tells Taal what this lunch did.' },
+        { title: 'Lunch was an hour ago', body: 'Wide awake or ready for a nap? One tap.' },
       ]);
     case 'water':
       return ahead === 0
@@ -204,20 +217,29 @@ export function planReminders(input: PlanRemindersInput): PlannedReminder[] {
     const day = shiftDay(input.day, ahead);
     const turn = Math.round(startOfDay(day).getTime() / 86_400_000);
     const room = MOST_PER_DAY - (ahead === 0 ? sentToday.size : 0);
+    const when = (kind: Reminder) =>
+      kind === 'awake' ? (today.lunchAskAt ?? 0) : whenOn(day, settings[kind].minute, quiet);
     const chosen = PRIORITY.filter((kind) => {
       if (!settings[kind].enabled || (ahead === 0 && sentToday.has(kind))) return false;
-      return whenOn(day, settings[kind].minute, quiet) > now.getTime() && fits(kind, ahead, day, today);
+      return when(kind) > now.getTime() && fits(kind, ahead, day, today) && !isQuiet(when(kind), quiet);
     }).slice(0, Math.max(0, room));
     for (const kind of chosen) {
       plan.push({
         kind,
         day,
-        at: whenOn(day, settings[kind].minute, quiet),
+        at: when(kind),
         ...reminderText(kind, { ahead, turn, today, diet }),
       });
     }
   }
   return plan.sort((a, b) => a.at - b.at);
+}
+
+/** Only a time that follows a meal can fall in quiet hours. The others are moved out of them. */
+function isQuiet(time: number, { from, to }: QuietHours): boolean {
+  const date = new Date(time);
+  const minute = date.getHours() * 60 + date.getMinutes();
+  return minute >= from || minute < to;
 }
 
 function whenOn(day: string, minute: number, quiet: QuietHours): number {

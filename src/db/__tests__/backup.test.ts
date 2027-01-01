@@ -5,6 +5,7 @@ import { BACKUP_TABLES, BackupError, countRows, readBackup, restoreBackup, write
 import { getBadgeDays, getEarnedBadges, markBadgesSeen, saveBadges } from '../badgeQueries';
 import { addWater, saveDayGoals, saveStepTotals } from '../dayQueries';
 import { addFood, getDayFood, getMyFoods, saveMyFood } from '../foodQueries';
+import { getMealNotes, saveMealNote } from '../mealQueries';
 import { migrate, SCHEMA_VERSION } from '../migrations';
 import { getProfile, getSettings, getWeights, saveOnboarding } from '../queries';
 import { getReminders, getSentReminders, saveReminder, saveReminderPlan } from '../reminderQueries';
@@ -44,7 +45,8 @@ async function filled(): Promise<Db> {
   const [food] = FOODS;
   if (!food) throw new Error('No foods');
   const portion = defaultPortion(food);
-  await addFood(db, day, { food, portion, nutrients: portionNutrients(food.per100, portion) }, 1);
+  const eaten = await addFood(db, day, { food, portion, nutrients: portionNutrients(food.per100, portion) }, 1);
+  await saveMealNote(db, [eaten], { eatenAt: 1, feeling: 'sleepy' });
   await saveReminder(db, 'water', { enabled: false, minute: 600 });
   await saveBadges(db, [{ id: 'run-1', day }]);
   await markBadgesSeen(db);
@@ -81,6 +83,7 @@ it('brings everything back exactly, on another phone', async () => {
   expect(await getRuns(phone, 9)).toEqual(await getRuns(old, 9));
   expect(await getPoints(phone, 1)).toEqual(await getPoints(old, 1));
   expect(await getDayFood(phone, day)).toEqual(await getDayFood(old, day));
+  expect(await getMealNotes(phone, day)).toEqual([{ foodId: 1, eatenAt: 1, feeling: 'sleepy' }]);
   expect(await getReminders(phone)).toEqual(await getReminders(old));
   expect(await getEarnedBadges(phone)).toEqual([{ id: 'run-1', day, seen: true }]);
   expect(await getBadgeDays(phone)).toEqual(await getBadgeDays(old)); // and the water from 2020 is gone
@@ -108,6 +111,7 @@ it('takes a copy from an older version and ignores columns it does not know', as
   data.schema = 5;
   delete data.tables.badges;
   delete data.tables.reminders;
+  delete data.tables.meal_notes;
   for (const table of ['settings', 'runs']) {
     const { columns, rows } = data.tables[table];
     const at = columns.indexOf(table === 'settings' ? 'card_sticker' : 'fastest_km_ms');
@@ -150,6 +154,18 @@ it('upgrades a Phase 5 database with reminders on and the card as it was', async
   expect(await getSettings(old)).toMatchObject({ stepGoal: 8000, quietFrom: 1320, quietTo: 420, cardBackground: true, cardSticker: 'runner' });
   expect((await getReminders(old)).meal).toEqual({ enabled: true, minute: 840 });
   expect(await getEarnedBadges(old)).toEqual([]);
+});
+
+it('upgrades a 0.7.0 database without touching its food', async () => {
+  const old = createTestDb();
+  await migrate(old, 6);
+  await old.execAsync(`INSERT INTO food_log (day, food, name, source, serving, serving_g, quantity, kcal, protein_g, carbs_g, fat_g, fibre_g, logged_at)
+    VALUES ('${day}', 'rice', 'Rice', 'x', 'katori', 100, 2, 260, 5, 56, 1, 1, 1)`);
+  const before = await old.getAllAsync('SELECT * FROM food_log');
+  await migrate(old);
+  expect(await old.getAllAsync('SELECT * FROM food_log')).toEqual(before);
+  expect(await getMealNotes(old, day)).toEqual([]);
+  expect((await getReminders(old)).awake.enabled).toBe(false);
 });
 
 it('remembers which reminders were already due today', async () => {

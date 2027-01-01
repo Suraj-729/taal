@@ -8,7 +8,9 @@ import { Press } from '@/components/Press';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { BmiSection } from '@/features/body/BmiSection';
+import { BodyFatSection } from '@/features/body/BodyFatSection';
 import { WeightTrend } from '@/features/body/WeightTrend';
+import { estimateBodyFat } from '@/logic/bodyFat';
 import { formatDay, localDay } from '@/logic/dates';
 import { formatWeight } from '@/logic/units';
 import { useApp } from '@/store/app';
@@ -24,6 +26,7 @@ export default function Body() {
   const today = localDay(useNow());
   const [shown, setShown] = useState(PAGE);
   if (!plan || !profile) return null; // the root layout only opens this once a weight exists
+  const fat = estimateBodyFat({ ...profile, kg: plan.kg, age: plan.age });
 
   const confirmRemove = (day: string) =>
     Alert.alert('Remove this weight?', `The entry for ${formatDay(day, today)} will be deleted.`, [
@@ -57,6 +60,8 @@ export default function Body() {
           );
         }}
       />
+
+      {fat && <BodyFatSection fat={fat} unit={settings.weightUnit} />}
 
       <View style={styles.log}>
         <Txt variant="heading" accessibilityRole="header">

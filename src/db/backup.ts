@@ -17,6 +17,7 @@ export const BACKUP_TABLES = [
   'my_foods',
   'favourite_foods',
   'food_log',
+  'meal_notes',
   'reminders',
   'badges',
 ] as const;

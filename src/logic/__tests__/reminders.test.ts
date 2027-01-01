@@ -14,7 +14,7 @@ import {
 
 const day = '2026-12-31'; // a Thursday
 const nothingYet: TodayFacts = {
-  foodLogged: false, proteinLeftG: 82, waterLeftMl: 2000, steps: 1000, stepGoal: 7000, streak: 4, dayCounted: false,
+  foodLogged: false, lunchAskAt: null, proteinLeftG: 82, waterLeftMl: 2000, steps: 1000, stepGoal: 7000, streak: 4, dayCounted: false,
 };
 const plan = (patch: Partial<PlanRemindersInput> = {}, today: Partial<TodayFacts> = {}) =>
   planReminders({
@@ -44,10 +44,10 @@ it('plans today by what is still open, soonest first', () => {
 
 it('says nothing about what is done', () => {
   const done: TodayFacts = {
-    foodLogged: true, proteinLeftG: 0.4, waterLeftMl: 0, steps: 7000, stepGoal: 7000, streak: 5, dayCounted: true,
+    foodLogged: true, lunchAskAt: null, proteinLeftG: 0.4, waterLeftMl: 0, steps: 7000, stepGoal: 7000, streak: 5, dayCounted: true,
   };
   expect(on(day, plan({}, done))).toEqual([]);
-  expect(REMINDERS.filter((kind) => isDone(kind, done))).toEqual(['meal', 'water', 'protein', 'steps', 'streak']);
+  expect(REMINDERS.filter((kind) => isDone(kind, done))).toEqual(['meal', 'awake', 'water', 'protein', 'steps', 'streak']);
 });
 
 it('only promises what is true on days the app was not opened', () => {
@@ -126,4 +126,29 @@ it('writes short, kind lines with the right numbers', () => {
       }
     }
   }
+});
+
+describe('the question after lunch', () => {
+  const on13 = { ...REMINDER_DEFAULTS, awake: { enabled: true, minute: 0 } };
+  const ask = new Date(2026, 11, 31, 14, 10).getTime();
+
+  it('is off until somebody wants it', () => {
+    expect(REMINDER_DEFAULTS.awake.enabled).toBe(false);
+    expect(on(day, plan({}, { foodLogged: true, lunchAskAt: ask }))).not.toContain('awake');
+  });
+
+  it('comes once, today only, at its own time', () => {
+    const asked = plan({ settings: on13 }, { foodLogged: true, lunchAskAt: ask }).filter((r) => r.kind === 'awake');
+    expect(asked).toMatchObject([{ day, at: ask }]);
+    expect(on(day, plan({ settings: on13 }, { lunchAskAt: null }))).not.toContain('awake');
+    expect(on(day, plan({ settings: on13, sentToday: new Set<Reminder>(['awake']) }, { lunchAskAt: ask }))).not.toContain('awake');
+    expect(on(day, plan({ settings: on13, now: new Date(ask + 60_000) }, { lunchAskAt: ask }))).not.toContain('awake');
+  });
+
+  it('counts towards the limit and respects quiet hours', () => {
+    const busy = { foodLogged: true, lunchAskAt: ask, proteinLeftG: 40, steps: 5000 };
+    expect(on(day, plan({ settings: on13 }, busy))).toHaveLength(MOST_PER_DAY);
+    const quiet = { from: 18 * 60, to: 15 * 60 };
+    expect(on(day, plan({ settings: on13, quiet }, { lunchAskAt: ask }))).not.toContain('awake');
+  });
 });

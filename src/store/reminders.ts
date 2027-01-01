@@ -6,6 +6,7 @@ import * as queries from '@/db/reminderQueries';
 import { localDay, startOfDay } from '@/logic/dates';
 import { addUp } from '@/logic/food';
 import { countsForStreak } from '@/logic/goals';
+import { lunchAskAt } from '@/logic/meal';
 import { makePlan } from '@/logic/plan';
 import {
   isDone,
@@ -30,6 +31,7 @@ import {
 import { useApp } from './app';
 import { useDay } from './day';
 import { useFood } from './food';
+import { useMeals } from './meals';
 
 interface RemindersState {
   loaded: boolean;
@@ -71,6 +73,7 @@ export function todayFacts(now: Date): TodayFacts | null {
   const eaten = addUp(food.entries.map((entry) => entry.nutrients));
   return {
     foodLogged: food.entries.length > 0,
+    lunchAskAt: lunchAskAt(useMeals.getState().meals, today),
     proteinLeftG: targets.proteinG - eaten.protein,
     waterLeftMl: settings.waterGoalMl - day.waterMl,
     steps: day.stepStatus === 'ready' ? day.steps : null,
@@ -184,6 +187,7 @@ export function startReminders(): () => void {
     }),
     useDay.subscribe(check),
     useFood.subscribe(check),
+    useMeals.subscribe(check),
     useReminders.subscribe(check),
   ];
   // The permission can change in the phone's settings while the app is away.

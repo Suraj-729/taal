@@ -9,7 +9,8 @@ import { Txt } from './Txt';
 
 interface Props<T extends string | number> {
   options: readonly { value: T; label: string }[];
-  value: T;
+  /** Null while nothing is picked yet. */
+  value: T | null;
   onChange: (value: T) => void;
   label: string;
 }
@@ -35,7 +36,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
       accessibilityLabel={label}
       style={styles.track}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-      <Animated.View style={[styles.pill, { width: cell }, pill]} />
+      {value !== null && <Animated.View style={[styles.pill, { width: cell }, pill]} />}
       {options.map((option) => {
         const selected = option.value === value;
         return (

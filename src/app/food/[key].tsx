@@ -12,12 +12,16 @@ import { Txt } from '@/components/Txt';
 import { isMine } from '@/db/foodQueries';
 import type { LoggedFood } from '@/db/types';
 import { AmountPicker } from '@/features/food/AmountPicker';
+import { MealHint } from '@/features/food/MealHint';
 import { NutrientSlabs } from '@/features/food/NutrientSlabs';
 import { sourceWords } from '@/features/food/words';
 import { defaultPortion, foodFromPortion, portionGrams, portionNutrients, refit, type Food } from '@/logic/food';
 import { GUESSED } from '@/logic/photoFood';
+import { ADULT_AGE } from '@/logic/safety';
 import { formatWhole } from '@/logic/units';
+import { useApp } from '@/store/app';
 import { findFood, useFood, useFoodLoaded } from '@/store/food';
+import { usePlan } from '@/store/usePlan';
 import { colors, space } from '@/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/food'));
@@ -63,6 +67,8 @@ function LoadedFood() {
 
 function Amount({ food, entry }: { food: Food; entry?: LoggedFood }) {
   const insets = useSafeAreaInsets();
+  const plan = usePlan();
+  const diet = useApp((state) => state.profile?.diet ?? 'veg');
   const { recents, favourites, mine, add, change, remove, setFavourite, saveMine, deleteMine } = useFood();
   const [picked, setPortion] = useState(() => {
     const before = entry?.portion ?? recents.find((recent) => recent.food === food.key)?.portion;
@@ -131,6 +137,8 @@ function Amount({ food, entry }: { food: Food; entry?: LoggedFood }) {
           </SlabFrame>
           <NutrientSlabs nutrients={nutrients} />
         </View>
+
+        {!entry && plan && plan.age >= ADULT_AGE && <MealHint nutrients={nutrients} diet={diet} />}
 
         <View style={styles.actions}>
           {entry && (

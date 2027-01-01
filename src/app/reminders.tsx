@@ -131,7 +131,7 @@ export default function Reminders() {
                 </View>
                 <Toggle label={name} value={enabled} onChange={(next) => save(kind, { enabled: next })} />
               </View>
-              {enabled && (
+              {enabled && kind !== 'awake' && (
                 <Stepper
                   label={`${name} time`}
                   value={shown}

@@ -17,13 +17,17 @@ import { Screen } from '@/components/Screen';
 import { SlabFrame } from '@/components/Slab';
 import { Txt } from '@/components/Txt';
 import type { LoggedFood } from '@/db/types';
+import { AfterMeal } from '@/features/food/AfterMeal';
 import { AgainStrip } from '@/features/food/AgainStrip';
 import { FlyingCard } from '@/features/food/FlyingCard';
 import { NutrientSlabs } from '@/features/food/NutrientSlabs';
 import { leftToEat } from '@/features/food/words';
+import { estimateBodyFat } from '@/logic/bodyFat';
 import { addUp, portionText, refit, type Food, type Portion } from '@/logic/food';
 import { foodShare, share } from '@/logic/goals';
+import { ADULT_AGE } from '@/logic/safety';
 import { formatWhole } from '@/logic/units';
+import { useApp } from '@/store/app';
 import { findFood, useFood, type Spot } from '@/store/food';
 import { useDayRefresh } from '@/store/useDayRefresh';
 import { usePlan } from '@/store/usePlan';
@@ -65,6 +69,7 @@ function useGoalBuzz(ready: boolean, done: number) {
 
 export default function FoodTab() {
   const plan = usePlan();
+  const profile = useApp((state) => state.profile);
   const { status, entries, recents, mine, arrivals, add, land, refresh } = useFood();
   const focused = useIsFocused();
   const page = useRef<ScrollViewInstance>(null);
@@ -83,7 +88,7 @@ export default function FoodTab() {
     : 0;
   useGoalBuzz(status === 'ready', goalsDone);
 
-  if (!goals) return null; // the root layout only opens this once onboarding is done
+  if (!goals || !profile) return null; // the root layout only opens this once onboarding is done
 
   const again = recents.flatMap(({ food: key, portion }) => {
     const food = findFood(key, mine);
@@ -160,6 +165,10 @@ export default function FoodTab() {
           </SlabFrame>
           <NutrientSlabs nutrients={eaten} goals={goals} />
         </View>
+
+        {plan.age >= ADULT_AGE && (
+          <AfterMeal kg={plan.kg} leanKg={estimateBodyFat({ ...profile, kg: plan.kg, age: plan.age })?.leanKg ?? null} />
+        )}
 
         {status === 'loading' && <ActivityIndicator color={colors.text} style={styles.loading} />}
 

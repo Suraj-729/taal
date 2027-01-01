@@ -65,14 +65,16 @@ npm run check    # type-check, lint, tests
 - Food: 135 everyday foods with search, favourites, your own foods, and one tap to log a recent one
 - Food from a photo, off until you add your own OpenRouter key: an AI names the food and guesses the
   amount, and you check it before it is added
+- After a meal: the sugar its carbs turn into, when that often peaks, and a question: how awake are
+  you? After ten answers Taal says whether bigger meals make you sleepier
 - Run: live map, distance, time, pace and calories, with pause, auto-pause and a hold to finish.
   Then a summary with a time for each km and a card to share: with or without a background, and with
   an emoji that runs your route
 - Body: your weight as a 7-day average line, BMI with Indian or WHO bands and other weights to try,
-  and a weight log (one entry per day)
+  a weight log (one entry per day), and body fat as a range when you ask for it
 - Progress: weeks and months of steps, running, calories, protein, fibre and water, how each
   compares with the stretch before, personal bests, and 13 badges
-- Reminders: six kinds, each with its own switch and time, plus quiet hours
+- Reminders: seven kinds, each with its own switch, plus quiet hours
 - A copy of your data: one file to save, send, and bring back on another phone
 - Home screen widget: the blob, steps, food, water and streak, without opening the app
 - Settings: edit any answer, daily goals, protein and fibre, street map, permissions, delete all data
@@ -159,6 +161,30 @@ entry keeps a copy.
 - Not in the list because no open source was found: jalebi, gulab jamun, rasgulla, pav bhaji and
   many others. People can add their own from a packet.
 
+## After a meal
+
+Taal can't measure blood sugar or insulin, and it says so. What it shows is worked out from food
+you logged (`src/logic/meal.ts`, `src/logic/bodyFat.ts`):
+
+- **A meal** is everything logged within an hour of each other, from 150 kcal up.
+- **Sugar** is the carbs without the fibre, because digestion turns carbs into sugar.
+- **Per kg, not counting fat** divides that by your weight without its fat.
+- **The time** runs from 32 to 78 minutes after eating. For 80 in 100 meals the peak came in that
+  stretch, in [36 healthy young adults with a sensor](https://pmc.ncbi.nlm.nih.gov/articles/PMC10973852).
+- **The 4 g in your blood** is for 70 kg, from [Wasserman 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2636990/),
+  scaled to your weight.
+- **Your pattern** splits your answers of the last 90 days into bigger and smaller meals. It speaks
+  of a difference only when chance alone would give one this large less than 5 times in 100
+  (Fisher's exact test). Studies don't agree on what makes people sleepy after eating, so Taal goes
+  by your own answers and doesn't name a cause.
+- **Body fat** comes from weight, height, age and sex, with equation 1 of
+  [Kulkarni 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3798815/) (CC BY 3.0), made from scans of
+  2,220 adults in India. The range is the paper's limits of agreement, about 4 kg each way. The paper
+  doesn't say whether it counts bone as lean, so bone may be part of the number.
+
+All of this is for adults. Body fat also stays away below a BMI of 18.5. The card never tells anyone
+to skip food: for people who take insulin or some tablets, that can be dangerous.
+
 ## The home screen widget
 
 Add it from Settings > Home screen widget, or hold an empty spot on the home screen, tap Widgets and
@@ -224,6 +250,8 @@ A photo can't show oil, ghee or the depth of a bowl, so treat the amounts as a s
 | Water colour | Ice blue `#A8E4FF`, since the spec gives none |
 | Trying a weight | Adults only, like the BMI bands. Nothing is saved |
 | Fast weight loss | Above 1 kg a week over two weeks or more, a calm line suggests a doctor |
+| After a meal | Sugar in grams, a time and your own pattern. No number for blood sugar or insulin, because a phone can't measure them |
+| Question after lunch | Off until you ask for it, once a day, and it counts towards the 4 |
 | Backups | Off, so health data is not copied to Google Drive |
 | Map | MapLibre with OpenFreeMap instead of Google Maps, so no key is needed |
 | Walking inside a run | Under 7.2 km/h uses the walking calorie rule |
@@ -247,3 +275,4 @@ SQLite with versioned migrations. Each table arrives in the phase that uses it.
 | 4 | `food_log` (with a source per entry), `my_foods`, `favourite_foods` |
 | 5 | `fastest_km_ms` in `runs` |
 | 6 | `reminders`, `reminder_plan`, `badges`; quiet hours and the card's look in `settings` |
+| 0.8.0 | `meal_notes` |

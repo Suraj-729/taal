@@ -194,6 +194,18 @@ const MIGRATIONS: readonly string[] = [
     seen INTEGER NOT NULL DEFAULT 0 CHECK (seen IN (0, 1))
   ) STRICT;
   `,
+
+  // 7: how meals feel
+  `
+  -- What the person said about a meal. A meal is worked out from food_log, so this hangs on one of
+  -- its entries. Not a foreign key: removing that entry hands the note to another one (removeFood).
+  CREATE TABLE meal_notes (
+    food_id INTEGER PRIMARY KEY,
+    eaten_at INTEGER NOT NULL,
+    feeling TEXT CHECK (feeling IN ('awake', 'normal', 'sleepy'))
+  ) STRICT;
+  CREATE INDEX food_log_logged ON food_log (logged_at);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

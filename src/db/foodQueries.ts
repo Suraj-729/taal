@@ -1,4 +1,5 @@
 import type { Food, Nutrients, Portion } from '@/logic/food';
+import { MEAL_GAP_MS } from '@/logic/meal';
 import { GUESSED } from '@/logic/photoFood';
 
 import type { Db, LoggedFood, RecentFood } from './types';
@@ -61,7 +62,22 @@ export async function changeFood(db: Db, id: number, entry: NewEntry): Promise<v
 }
 
 export async function removeFood(db: Db, id: number): Promise<void> {
-  await db.runAsync('DELETE FROM food_log WHERE id = ?', [id]);
+  await db.withTransactionAsync(async () => {
+    // What was said about the meal stays with the rest of it.
+    await db.runAsync(
+      `UPDATE OR IGNORE meal_notes SET food_id = (
+         SELECT other.id FROM food_log AS gone JOIN food_log AS other
+           ON other.day = gone.day AND other.id <> gone.id AND ABS(other.logged_at - gone.logged_at) <= ?
+         WHERE gone.id = ? ORDER BY ABS(other.logged_at - gone.logged_at), other.id LIMIT 1)
+       WHERE food_id = ? AND EXISTS (
+         SELECT 1 FROM food_log AS gone JOIN food_log AS other
+           ON other.day = gone.day AND other.id <> gone.id AND ABS(other.logged_at - gone.logged_at) <= ?
+         WHERE gone.id = ?)`,
+      [MEAL_GAP_MS, id, id, MEAL_GAP_MS, id],
+    );
+    await db.runAsync('DELETE FROM meal_notes WHERE food_id = ?', [id]);
+    await db.runAsync('DELETE FROM food_log WHERE id = ?', [id]);
+  });
 }
 
 interface PortionRow {

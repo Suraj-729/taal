@@ -29,6 +29,11 @@ A private, offline running and health app. Android first.
   The one exception is a dish an AI guessed from a photo: its key starts with `ai:`, the app says it
   is a guess, and it never joins the list. The AI's answer is checked by `readAnswer`, never trusted.
 - A logged entry keeps its own copy of the numbers. Past days never change.
+- After a meal (`src/logic/meal.ts`): never show a number for blood sugar or insulin, never name a
+  cause for sleepiness, never tell anyone to skip food or carbs, and never name a disease. People on
+  insulin can be harmed by skipping food, and in India an app that monitors a disease is a medical
+  device. Every constant there has its source next to it.
+- Body fat is a range, for adults with a BMI from 18.5, and stays closed until it is tapped.
 - Food and weight words stay neutral: no praise for less, no alarm for more.
 - A day without data is empty, never zero, and averages leave it out (`buildSeries`).
 - Charts are read by touch through `useScrub`. Don't make single bars or dots tappable.
@@ -36,7 +41,8 @@ A private, offline running and health app. Android first.
   closed. `src/logic/widget.ts` does its maths and `WidgetDay.kt` reads the result: change both
   together. Its blob (`BlobArt.kt`) copies `blobShader.ts`.
 - Reminders: every rule is in `src/logic/reminders.ts`, and `src/store/reminders.ts` keeps the phone's
-  list in line with it. At most 4 a day, none in quiet hours, no exact alarms. A reminder for a day
+  list in line with it. At most 4 a day, none in quiet hours, no exact alarms.
+  `awake` follows lunch instead of the clock and is off until asked for. A reminder for a day
   ahead may only say what is true without knowing that day.
 - Badge ids and sticker keys are saved on phones: never change or reuse one. No badge for weight or
   for eating less.
