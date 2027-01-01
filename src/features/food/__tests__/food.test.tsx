@@ -71,7 +71,9 @@ it('names the source of every food', () => {
 it('can still change an entry after its food was deleted', () => {
   const egg = food('egg');
   const portion: Portion = { serving: { name: 'egg', g: 50 }, quantity: 3 };
-  const again = foodFromPortion('my:9', 'Egg', portion, portionNutrients(egg.per100, portion));
+  const again = foodFromPortion('my:9', 'Egg', portion, portionNutrients(egg.per100, portion), {
+    from: 'you',
+  });
   expect(again.per100.kcal).toBeCloseTo(155, 6);
   expect(again.per100.protein).toBeCloseTo(12.6, 6);
   expect(again.servings).toEqual([{ name: 'egg', g: 50 }]);

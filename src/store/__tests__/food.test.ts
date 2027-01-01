@@ -74,3 +74,19 @@ it('adds, changes and deletes your own food', async () => {
   expect(food(key)).toBeUndefined();
   expect(kcal()).toBe(240); // the day it was eaten on keeps its numbers
 });
+
+it('logs a whole plate at once, or nothing of it', async () => {
+  const [roti, dal] = [food('roti'), food('dal')];
+  const plate = [roti, dal].map((item) => ({ food: item, portion: defaultPortion(item) }));
+  await useFood.getState().addAll(plate);
+  expect(useFood.getState().entries.map(({ name }) => name)).toEqual([dal.name, roti.name]);
+  expect(useFood.getState().arrivals.map((arrival) => arrival.food)).toEqual(['roti', 'dal']);
+
+  const broken = { ...dal, per100: { ...dal.per100, kcal: -1 } };
+  await expect(
+    useFood.getState().addAll([...plate, { food: broken, portion: defaultPortion(dal) }]),
+  ).rejects.toThrow();
+  await useFood.getState().refresh();
+  expect(useFood.getState().entries).toHaveLength(2);
+  expect(useFood.getState().arrivals).toHaveLength(2);
+});

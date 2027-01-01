@@ -3,7 +3,9 @@ import { Tabs } from 'expo-router/js-tabs';
 import { useCallback, useEffect } from 'react';
 
 import { TabBar } from '@/components/TabBar';
+import { getLostPhoto } from '@/services/foodPhoto';
 import { useReminderTap } from '@/services/reminders';
+import { usePhotoAi } from '@/store/photoAi';
 import { useRun } from '@/store/run';
 import { colors } from '@/theme';
 
@@ -44,9 +46,23 @@ function useOpenReminder() {
   );
 }
 
+/** Android may close Taal while the camera is open. The photo is then waiting when it comes back. */
+function useLostPhoto() {
+  useEffect(() => {
+    getLostPhoto()
+      .then((uri) => {
+        if (!uri) return;
+        usePhotoAi.setState({ waiting: uri });
+        router.push('/food/photo');
+      })
+      .catch((error: unknown) => console.warn('Could not look for a waiting photo', error));
+  }, []);
+}
+
 export default function TabsLayout() {
   useUnfinishedRun();
   useOpenReminder();
+  useLostPhoto();
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}

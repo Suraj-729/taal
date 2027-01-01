@@ -23,7 +23,9 @@ export type FoodSource =
   | { from: 'usda'; id: number; name: string }
   | { from: 'cofid'; name: string }
   | { from: 'recipe'; parts: readonly { name: string; g: number }[] }
-  | { from: 'you' };
+  | { from: 'you' }
+  /** Guessed from a photo. Never part of the food list. */
+  | { from: 'ai' };
 
 export interface Food {
   key: string;
@@ -96,8 +98,14 @@ export function portionNutrients(per100: Nutrients, portion: Portion): Nutrients
   };
 }
 
-/** Rebuilds a food from something eaten, for when the food itself was deleted. */
-export function foodFromPortion(key: string, name: string, portion: Portion, eaten: Nutrients): Food {
+/** Rebuilds a food from something eaten, for when it isn't in any list. */
+export function foodFromPortion(
+  key: string,
+  name: string,
+  portion: Portion,
+  eaten: Nutrients,
+  source: FoodSource,
+): Food {
   const to100: Portion = { serving: { name: 'g', g: 10_000 / portionGrams(portion) }, quantity: 1 };
   return {
     key,
@@ -106,7 +114,7 @@ export function foodFromPortion(key: string, name: string, portion: Portion, eat
     veg: true,
     per100: portionNutrients(eaten, to100),
     servings: isGrams(portion.serving) ? [] : [portion.serving],
-    source: { from: 'you' },
+    source,
   };
 }
 
@@ -257,12 +265,17 @@ export interface FoodForm {
 export const FOOD_NAME_MAX = 40;
 /** Pure fat, the most energy any food can hold. */
 const KCAL_MAX = 902;
+const HEAVIEST = 102;
 
 export type FormProblem = 'name' | 'serving' | 'numbers' | 'too-heavy' | 'too-much-energy';
 
 export type FormResult =
   | { ok: true; name: string; servingG: number; per100: Nutrients }
   | { ok: false; problem: FormProblem };
+
+/** Whether 100 g of anything can hold this much. Labels round each number, so a little over is fine. */
+export const isPossible = ({ kcal, protein, carbs, fat, fibre }: Nutrients) =>
+  Math.max(protein + carbs + fat, fibre ?? 0) <= HEAVIEST && kcal <= KCAL_MAX;
 
 /** Turns a filled-in form into a food, or says what is missing or can't be right. */
 export function readFoodForm(form: FoodForm): FormResult {
@@ -283,10 +296,8 @@ export function readFoodForm(form: FoodForm): FormResult {
     fat: fat * to100,
     fibre: fibre === null ? null : fibre * to100,
   };
-  // Labels round each number, so allow a little over.
-  const heaviest = Math.max(per100.protein + per100.carbs + per100.fat, per100.fibre ?? 0);
-  if (heaviest > 102) return { ok: false, problem: 'too-heavy' };
-  if (per100.kcal > KCAL_MAX) return { ok: false, problem: 'too-much-energy' };
+  if (!isPossible({ ...per100, kcal: 0 })) return { ok: false, problem: 'too-heavy' };
+  if (!isPossible(per100)) return { ok: false, problem: 'too-much-energy' };
   return { ok: true, name, servingG, per100 };
 }
 

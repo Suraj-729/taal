@@ -34,7 +34,7 @@ LOGIC (pure functions with unit tests)
 - Fibre target: 15 g per 1000 kcal. Editable.
 - Safety: never set calories below BMR, never target more than 0.5 kg loss per week, and offer no weight-loss goal if BMI is under 18.5 or age is under 18.
 - Label calories as estimates. State that the app is not medical advice.
-- Take food values from a named source: USDA FoodData Central first. IFCT 2017 needs written permission from NIN before it can be stored in an app. Store the source per item. Never invent values.
+- Take food values from a named source: USDA FoodData Central first. IFCT 2017 needs written permission from NIN before it can be stored in an app. Store the source per item. Never invent values. Dishes an AI guessed from a photo are marked as guesses.
 
 GPS RULES
 - Start only when the user taps Start. Use a foreground service with a visible notification so tracking continues with the screen locked.
@@ -68,6 +68,7 @@ QUALITY
 - Every screen needs loading, empty, error and permission-denied states.
 - Text contrast 4.5:1, touch targets 48 dp, screen-reader labels, large-font support.
 - Location and health data stay on the device. No analytics.
+- Food photos are optional and off at first: with the person's own OpenRouter key, a photo goes to an AI that names the food and guesses the amount. Say plainly who gets the photo. Nothing else is sent, and nothing is saved before the person checks it. Adding by hand always works.
 - No placeholder buttons, fake data or TODOs in finished phases.
 
 PHASES

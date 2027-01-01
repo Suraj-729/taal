@@ -1,4 +1,5 @@
 import type { Food, Nutrients, Portion } from '@/logic/food';
+import { GUESSED } from '@/logic/photoFood';
 
 import type { Db, LoggedFood, RecentFood } from './types';
 
@@ -17,6 +18,8 @@ function sourceText({ source }: Food): string {
       return `Recipe: ${source.parts.map(({ g, name }) => `${g} g ${name}`).join(', ')}`;
     case 'you':
       return 'Added by you';
+    case 'ai':
+      return 'Guessed by an AI from a photo';
   }
 }
 
@@ -87,13 +90,13 @@ export async function getDayFood(db: Db, day: string): Promise<LoggedFood[]> {
   });
 }
 
-/** Each food once, latest first, with the amount it was last logged in. */
+/** Each food once, latest first, with the amount it was last logged in. Photo guesses aren't foods to pick again. */
 export async function getRecentFoods(db: Db, limit: number): Promise<RecentFood[]> {
   const rows = await db.getAllAsync<PortionRow>(
     `SELECT food, serving, serving_g AS servingG, quantity FROM food_log
-     WHERE id IN (SELECT MAX(id) FROM food_log GROUP BY food)
+     WHERE id IN (SELECT MAX(id) FROM food_log GROUP BY food) AND food NOT LIKE ?
      ORDER BY id DESC LIMIT ?`,
-    [limit],
+    [`${GUESSED}%`, limit],
   );
   return rows.map((row) => ({ food: row.food, portion: portionFrom(row) }));
 }

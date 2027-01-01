@@ -20,12 +20,14 @@ import { FIBRE_LIMITS, PROTEIN_LIMITS } from '@/logic/targets';
 import type { ActivityLevel, Goal } from '@/logic/types';
 import { formatHeight, formatWeight, formatWhole } from '@/logic/units';
 import { clearLeftovers } from '@/services/files';
+import { clearPhotos } from '@/services/foodPhoto';
 import { clearMapCache } from '@/services/mapCache';
 import { useApp } from '@/store/app';
 import { useDay } from '@/store/day';
 import { useFood } from '@/store/food';
-import { useRun } from '@/store/run';
+import { usePhotoAi, usePhotoAiStatus } from '@/store/photoAi';
 import { useReminders } from '@/store/reminders';
+import { useRun } from '@/store/run';
 import { usePlan } from '@/store/usePlan';
 import { space } from '@/theme';
 
@@ -54,6 +56,7 @@ export default function Settings() {
   const resetDay = useDay((state) => state.reset);
   const resetFood = useFood((state) => state.reset);
   const reminders = useReminders((state) => state.settings);
+  const photoAi = usePhotoAiStatus();
   const plan = usePlan();
   const [problem, setProblem] = useState<string | null>(null);
   if (!profile || !plan) return null; // the root layout only opens this once both exist
@@ -73,6 +76,8 @@ export default function Settings() {
       await deleteEverything();
       // Leftovers outside the database. If one fails, the data itself is still gone.
       clearLeftovers();
+      clearPhotos();
+      await usePhotoAi.getState().remove();
       await clearMapCache();
       resetDay();
       resetFood();
@@ -181,6 +186,14 @@ export default function Settings() {
         />
       </Group>
 
+      <Group title="Food from a photo">
+        <LinkRow
+          label="Photo AI"
+          value={photoAi === 'on' ? 'On' : 'Off'}
+          onPress={() => router.push('/photo-key')}
+        />
+      </Group>
+
       <Group title="Running">
         <ControlRow label="Street map">
           <Segmented
@@ -209,13 +222,14 @@ export default function Settings() {
           Your data
         </Txt>
         <Txt color="muted">
-          Everything is stored on this phone only. It isn’t backed up by itself, so deleting the app
+          Everything is stored on this phone only. Nothing you log is sent anywhere, except a food
+          photo if you turned that on. It isn’t backed up by itself, so deleting the app
           or losing the phone loses it, unless you saved a copy somewhere else.
         </Txt>
         <HoldButton
           label="Hold to delete all data"
           confirmTitle="Delete all data?"
-          confirmBody="Your profile, settings, weight, steps, water, food, runs, routes and badges will be erased. Copies you saved stay where you put them. This can’t be undone."
+          confirmBody="Your profile, settings, weight, steps, water, food, runs, routes and badges will be erased, and your OpenRouter key with them. Copies you saved stay where you put them. This can’t be undone."
           confirmAction="Delete everything"
           onComplete={erase}
         />
@@ -241,7 +255,8 @@ export default function Settings() {
           Most food numbers are from USDA FoodData Central (U.S. Department of Agriculture,
           Agricultural Research Service). Paneer is from the UK’s CoFID 2021, which contains public
           sector information licensed under the Open Government Licence v3.0. A few home dishes are
-          worked out from a simple recipe. Every food shows its own source.
+          worked out from a simple recipe. Food from a photo uses these numbers too, and an AI’s guess
+          when a dish isn’t in the list. Every food shows its own source.
         </Txt>
         <Txt color="muted">
           A katori here holds 150 ml and a glass 250 ml. Homes differ, so weigh once with Grams if

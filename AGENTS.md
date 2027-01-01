@@ -13,14 +13,21 @@ A private, offline running and health app. Android first.
   off-white, or ink when they sit on a coloured slab.
 - Steps come through `modules/taal-steps`, a small native module. Nothing else reads them.
 - The blob is the only thing that loops, and only while Home is on screen.
-- Nothing leaves the phone: no analytics, `allowBackup` stays false. The only network calls are
-  street-map tiles from OpenFreeMap, and Settings can turn those off. Never send a route anywhere.
+- Nothing leaves the phone by itself: no analytics, `allowBackup` stays false. There are two kinds of
+  network calls: street-map tiles from OpenFreeMap, which Settings can turn off, and food photos to
+  OpenRouter, which are off until the person adds their own key. Never send a route anywhere.
+- A food photo is sent only after the person takes or picks it: a re-encoded picture and the fixed
+  question in `src/logic/photoFood.ts`, nothing about them. Never take a photo's address from a route
+  parameter, because other apps can open those. The OpenRouter key stays in `expo-secure-store`:
+  never in the database, a copy, a log or this public repository.
 - A run lives in `src/store/run.ts`, outside React, because it goes on with the screen locked. It
   must never depend on a JS timer: Android stops those in the background.
 - GPS goes through `src/services/gps.ts` only. Every rule about readings is in `src/logic/run.ts`.
 - Steps taken in a run are never also counted as walking (`stepsDuringRun`, `walkingKcal`).
 - Food numbers live in `src/data/foods.ts`, each with a source. Never type one in from memory, and
   never copy from IFCT 2017: its licence forbids it. No source means it stays out.
+  The one exception is a dish an AI guessed from a photo: its key starts with `ai:`, the app says it
+  is a guess, and it never joins the list. The AI's answer is checked by `readAnswer`, never trusted.
 - A logged entry keeps its own copy of the numbers. Past days never change.
 - Food and weight words stay neutral: no praise for less, no alarm for more.
 - A day without data is empty, never zero, and averages leave it out (`buildSeries`).
@@ -106,7 +113,11 @@ For work on Expo apps or Expo Services, start with the `expo-overview` skill. If
 
 ## Package skills
 
-No package skills are available.
+Before using or modifying a package listed below, read its relevant skill for package-specific guidance.
+
+| Package | Skill | Read |
+| --- | --- | --- |
+| expo-sqlite | expo-sqlite | [node_modules/expo-sqlite/skills/expo-sqlite/SKILL.md](node_modules/expo-sqlite/skills/expo-sqlite/SKILL.md) |
 
 Run `npx @expo/agent-cli skills:sync` after changing dependencies to refresh this index. Run `npx @expo/agent-cli skills:list` to see available package skills.
 

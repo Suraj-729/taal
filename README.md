@@ -63,6 +63,8 @@ npm run check    # type-check, lint, tests
 - Onboarding: eight questions, then location, steps and reminders, each explained first
 - Today: the blob, steps, calories burned, water, streak, and what you ate against your targets
 - Food: 135 everyday foods with search, favourites, your own foods, and one tap to log a recent one
+- Food from a photo, off until you add your own OpenRouter key: an AI names the food and guesses the
+  amount, and you check it before it is added
 - Run: live map, distance, time, pace and calories, with pause, auto-pause and a hold to finish.
   Then a summary with a time for each km and a card to share: with or without a background, and with
   an emoji that runs your route
@@ -174,9 +176,35 @@ all the maths (`src/logic/widget.ts`) and hands over finished numbers.
 
 ## What uses the internet
 
-Only street maps. They come from [OpenFreeMap](https://openfreemap.org), free and without a key.
-Its servers can see which map area is asked for, never the route. Settings > Street map turns it
-off, and runs work the same without it.
+Two things, and both can be off:
+
+- **Street maps.** They come from [OpenFreeMap](https://openfreemap.org), free and without a key.
+  Its servers can see which map area is asked for, never the route. Settings > Street map turns it
+  off, and runs work the same without it.
+- **Food photos.** Off until you add a key, and then only when you take or pick a photo. See below.
+
+## Food from a photo
+
+1. Make a free account on [OpenRouter](https://openrouter.ai) and create a key under Settings > Keys.
+2. In Taal, open Food > Photo, paste the key and save. Never put a key in this repository.
+
+What happens to a photo (`src/services/foodPhoto.ts`, `src/logic/photoFood.ts`):
+
+- Taal makes a small new JPEG from it, which leaves out the place and time a camera stores in the file.
+  Only that picture and a fixed question go to OpenRouter. Nothing about you does.
+- The free model is NVIDIA Nemotron 3.5 Super VL, with Nemotron 3 Nano Omni as a spare. NVIDIA keeps
+  what the free models get and uses it to improve its products. The model can be changed in
+  Settings > Photo AI. A paid one usually has better privacy terms and costs money on your account.
+- OpenRouter limits free models to 20 requests a minute and 50 a day, or 1,000 a day after buying
+  10 dollars of credit (checked on 1 January 2027).
+- The AI picks from Taal's own food list where it can. Then calories, protein and the rest come from
+  that list, and only the amount is a guess. For other dishes it guesses the numbers too, and the app
+  says so. Numbers that can't be right are thrown out (`readAnswer`).
+- Nothing is saved until you tap Add. The photo is deleted from Taal when you leave the screen.
+- The key sits in Android's key store, outside the database. It isn't in a copy of your data, and
+  deleting all data removes it.
+
+A photo can't show oil, ghee or the depth of a bowl, so treat the amounts as a start, not a measure.
 
 ## Choices the spec left open
 
@@ -204,6 +232,7 @@ off, and runs work the same without it.
 | Share card | Shape of the route only. No map, no place names |
 | Emoji on the card | The phone's own, so it looks like the ones in your chats. It stands at the finish and faces the way you were going |
 | Badges | For moving, drinking, logging and streaks. None for weight or for eating less. Once earned they stay |
+| Camera | Asked for when you first tap Take a photo. Before Android 10 it needs a storage permission, so those phones can only pick from the gallery |
 | Saving to the gallery | Android 10 or newer, where it needs no permission. Older phones can still share |
 
 ## Database

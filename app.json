@@ -2,7 +2,7 @@
   "expo": {
     "name": "Taal",
     "slug": "taal",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "taal",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "app.taal.mobile",
-      "versionCode": 6,
+      "versionCode": 7,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#0E0F12",
@@ -73,6 +73,15 @@
           "android": {
             "minSdkVersion": 26
           }
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Taal uses the camera only when you take a photo of your food.",
+          "photosPermission": "Taal opens only the food photo you pick.",
+          "microphonePermission": false
         }
       ]
     ],

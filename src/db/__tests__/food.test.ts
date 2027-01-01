@@ -123,3 +123,15 @@ it('leaves past days alone when your own food changes or goes', async () => {
   // A new food must not inherit the old one's history.
   expect(await saveMyFood(db, { ...bar, name: 'Other' })).not.toBe(key);
 });
+
+it('logs a guess from a photo with its source, but never offers it as a food to pick again', async () => {
+  const guess: Food = {
+    key: 'ai:litti-chokha', name: 'Litti chokha', also: '', veg: true, per100: bar.per100, servings: [], source: { from: 'ai' },
+  };
+  await log(food('roti'), 2);
+  await log(guess, 200, day, { name: 'g', g: 1 });
+  expect((await getDayFood(db, day)).map(({ name }) => name)).toEqual(['Litti chokha', 'Roti']);
+  expect((await getRecentFoods(db, 9)).map((recent) => recent.food)).toEqual(['roti']);
+  const row = await db.getFirstAsync<{ source: string }>("SELECT source FROM food_log WHERE food LIKE 'ai:%'");
+  expect(row?.source).toBe('Guessed by an AI from a photo');
+});

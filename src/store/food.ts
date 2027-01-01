@@ -41,6 +41,8 @@ interface FoodState {
   arrivals: readonly Arrival[];
   refresh: () => Promise<void>;
   add: (food: Food, portion: Portion, from?: Spot) => Promise<number>;
+  /** Logs a whole plate at once: all of it or nothing. */
+  addAll: (items: readonly { food: Food; portion: Portion }[]) => Promise<void>;
   change: (id: number, food: Food, portion: Portion) => Promise<void>;
   remove: (id: number) => Promise<void>;
   setFavourite: (key: string, on: boolean) => Promise<void>;
@@ -96,6 +98,21 @@ export const useFood = create<FoodState>()((set, get) => {
       set({ arrivals: [...get().arrivals, { id, food: food.key, name: food.name, kcal: nutrients.kcal, from }] });
       await reload();
       return id;
+    },
+
+    addAll: async (items) => {
+      const db = await getDb();
+      const now = new Date();
+      const arrived: Arrival[] = [];
+      await db.withTransactionAsync(async () => {
+        for (const { food, portion } of items) {
+          const nutrients = portionNutrients(food.per100, portion);
+          const id = await queries.addFood(db, localDay(now), { food, portion, nutrients }, now.getTime());
+          arrived.push({ id, food: food.key, name: food.name, kcal: nutrients.kcal });
+        }
+      });
+      set({ arrivals: [...get().arrivals, ...arrived] });
+      await reload();
     },
 
     change: async (id, food, portion) => {

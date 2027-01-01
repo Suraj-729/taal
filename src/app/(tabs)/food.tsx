@@ -115,7 +115,17 @@ export default function FoodTab() {
             {again.length > 0 && (
               <AgainStrip key={focused ? 'open' : 'away'} items={again} onAdd={logAgain} />
             )}
-            <Button label="Add food" onPress={() => router.push('/food/add')} />
+            <View style={styles.adding}>
+              <Press
+                accessibilityLabel="Add food from a photo"
+                onPress={() => router.push('/food/photo')}
+                style={styles.camera}>
+                <Txt variant="heading">Photo</Txt>
+              </Press>
+              <View style={styles.main}>
+                <Button label="Add food" onPress={() => router.push('/food/add')} />
+              </View>
+            </View>
           </View>
         }>
         {status === 'error' && (
@@ -197,6 +207,15 @@ export default function FoodTab() {
 const styles = StyleSheet.create({
   page: { flex: 1 },
   footer: { gap: space.s + space.xs },
+  adding: { flexDirection: 'row', gap: space.s },
+  camera: {
+    minHeight: 68,
+    justifyContent: 'center',
+    paddingHorizontal: space.l,
+    borderRadius: radius.pill,
+    backgroundColor: colors.raised,
+  },
+  main: { flex: 1 },
   notice: { borderRadius: radius.l, backgroundColor: colors.raised, padding: space.l, gap: space.xs },
   total: { alignSelf: 'flex-start' },
   facts: {

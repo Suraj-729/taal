@@ -14,7 +14,8 @@ import type { LoggedFood } from '@/db/types';
 import { AmountPicker } from '@/features/food/AmountPicker';
 import { NutrientSlabs } from '@/features/food/NutrientSlabs';
 import { sourceWords } from '@/features/food/words';
-import { defaultPortion, foodFromPortion, portionNutrients, refit, type Food } from '@/logic/food';
+import { defaultPortion, foodFromPortion, portionGrams, portionNutrients, refit, type Food } from '@/logic/food';
+import { GUESSED } from '@/logic/photoFood';
 import { formatWhole } from '@/logic/units';
 import { findFood, useFood, useFoodLoaded } from '@/store/food';
 import { colors, space } from '@/theme';
@@ -40,10 +41,13 @@ function LoadedFood() {
   const [entry] = useState(() =>
     params.entry === undefined ? undefined : entries.find(({ id }) => id === Number(params.entry)),
   );
-  // A food that was deleted since can still be changed, from the numbers in its entry.
+  // A food that was deleted since, or guessed from a photo, can still be changed, from the numbers in its entry.
   const food =
     findFood(params.key, mine) ??
-    (entry && foodFromPortion(entry.food, entry.name, entry.portion, entry.nutrients));
+    (entry &&
+      foodFromPortion(entry.food, entry.name, entry.portion, entry.nutrients, {
+        from: entry.food.startsWith(GUESSED) ? 'ai' : 'you',
+      }));
 
   if (!food || (params.entry !== undefined && !entry)) {
     return (
@@ -59,13 +63,14 @@ function LoadedFood() {
 
 function Amount({ food, entry }: { food: Food; entry?: LoggedFood }) {
   const insets = useSafeAreaInsets();
-  const { recents, favourites, mine, add, change, remove, setFavourite, deleteMine } = useFood();
+  const { recents, favourites, mine, add, change, remove, setFavourite, saveMine, deleteMine } = useFood();
   const [picked, setPortion] = useState(() => {
     const before = entry?.portion ?? recents.find((recent) => recent.food === food.key)?.portion;
     return before ? refit(food, before) : defaultPortion(food);
   });
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   // Its serving may have been given a new weight since this screen opened.
   const portion = refit(food, picked);
@@ -135,11 +140,26 @@ function Amount({ food, entry }: { food: Food; entry?: LoggedFood }) {
               onPress={() => attempt(remove(entry.id), close)}
             />
           )}
-          <Button
-            kind="quiet"
-            label={favourite ? 'Remove from favourites' : 'Keep in favourites'}
-            onPress={() => attempt(setFavourite(food.key, !favourite))}
-          />
+          {food.source.from !== 'ai' && (
+            <Button
+              kind="quiet"
+              label={favourite ? 'Remove from favourites' : 'Keep in favourites'}
+              onPress={() => attempt(setFavourite(food.key, !favourite))}
+            />
+          )}
+          {food.source.from === 'ai' && !saved && (
+            <Button
+              kind="quiet"
+              label="Save to your foods"
+              onPress={() =>
+                attempt(
+                  saveMine({ name: food.name, servingG: portionGrams(portion) || 100, per100: food.per100 }),
+                  () => setSaved(true),
+                )
+              }
+            />
+          )}
+          {saved && <Txt accessibilityLiveRegion="polite">Saved. You’ll find it under Your foods.</Txt>}
           {own && (
             <>
               <Button
